@@ -1,5 +1,5 @@
 
-import { useNavigate } from "react-router-dom"
+import { Link, useNavigate } from "react-router-dom"
 import { useForm, type SubmitHandler } from "react-hook-form"
 import { createLink } from "../../services/linkService"
 import { toISO } from "../../utils/date"
@@ -54,6 +54,12 @@ export default function CreateLinkPage() {
 
                 <button type="submit" disabled={isSubmitting}>create link</button>
             </form>
+
+            <br />
+            <br />
+            <Link to="/links">My Links</Link>
+            <br />
+            <Link to="/home">Home Page</Link>
         </div>
     )
 }
