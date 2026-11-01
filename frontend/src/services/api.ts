@@ -1,6 +1,5 @@
 import axios from "axios"
 
-// why this is undefined?
 const API_GATEWAY_URL = import.meta.env.VITE_API_GATEWAY_URL
 
 export const ACCESS_TOKEN_KEY = "access_token"

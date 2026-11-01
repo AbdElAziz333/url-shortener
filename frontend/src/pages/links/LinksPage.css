@@ -1,0 +1,34 @@
+.links-list {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.link-card {
+    background: #f9fafb;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.link-card-code {
+    font-weight: 600;
+    font-size: 1.1rem;
+}
+
+.link-card-meta {
+    font-size: 0.9rem;
+    color: #4b5563;
+    word-break: break-all;
+}
+
+.link-card button {
+    align-self: flex-start;
+    margin-top: 6px;
+}

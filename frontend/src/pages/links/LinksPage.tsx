@@ -4,6 +4,7 @@ import { deleteLink, getLinks } from "../../services/linkService"
 import type { LinkDto } from "../../types/linkTypes"
 import { formatDate } from "../../utils/date"
 import { useAuth } from "../../context/AuthContext"
+import "./LinksPage.css"
 
 const PAGE_SIZE = 10
 
@@ -66,16 +67,16 @@ export default function LinksPage() {
             {loading && <p>loading...</p>}
             {!loading && links.length === 0 && <p>no links</p>}
 
-            <ul>
+            <ul className="links-list">
                 {links.map((link) => (
-                    <li key={link.code}>
-                        <Link to={`/link/${link.code}`}>{link.code}</Link>
-                        <div>
+                    <li key={link.code} className="link-card">
+                        <Link to={`/link/${link.code}`} className="link-card-code">{link.code}</Link>
+                        <div className="link-card-meta">
                             original url: {" "}
                             <a href={link.original_url} target="_blank" rel="noopener noreferrer">{link.original_url}</a>
-                            </div>
-                        <div>expires at: {link.expires_at ? formatDate(link.expires_at) : "never"}</div>
-                        <div>created at: {formatDate(link.created_at)}</div>
+                        </div>
+                        <div className="link-card-meta">expires at: {link.expires_at ? formatDate(link.expires_at) : "never"}</div>
+                        <div className="link-card-meta">created at: {formatDate(link.created_at)}</div>
                         <button onClick={() => handleDelete(link.code)}>delete</button>
                     </li>
                 ))}
