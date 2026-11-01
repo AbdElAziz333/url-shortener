@@ -99,13 +99,15 @@ docker_build_all: docker_build_gateway docker_build_shortener docker_build_redir
 
 # Docker Push
 
-docker_push_gateway: docker_build_gateway
+docker_push_gateway:
 	docker push abdelaziz333/url-gateway:0.0.6
-docker_push_shortener: docker_build_shortener
+docker_push_shortener:
 	docker push abdelaziz333/url-shortener:0.0.6
-docker_push_redirect: docker_build_redirect
+docker_push_redirect:
 	docker push abdelaziz333/url-redirect:0.0.6
-docker_push_all: docker_push_gateway docker_push_shortener docker_push_redirect
+docker_push_frontend: 
+	docker push abdelaziz333/url-frontend:0.0.1
+docker_push_all: docker_push_gateway docker_push_shortener docker_push_redirect docker_push_frontend
 
 # Docker Run
 
@@ -126,26 +128,3 @@ docker_down_dbs:
 
 docker_down_all:
 	docker compose -f docker-compose.yaml --profile all down -v
-
-# apply-helm-infra:
-# 	helm repo add bitnami https://charts.bitnami.com/bitnami 2>/dev/null || true
-# 	helm repo update
-# 	helmfile -f helm/infra/helmfile.yaml sync
-
-# apply-helm-sealed-secrets:
-# 	helm install my-sealed-secrets bitnami-labs/sealed-secrets --version 2.18.6 -f ./helm/infra/sealed-secrets/values.yaml -n url-shortener
-
-apply-helm-postgres:
-	helm install my-postgres bitnami/postgresql --version 18.6.7 -f ./helm/infra/postgres/values.yaml -n url-shortener
-
-apply-helm-redis:
-	helm install my-redis bitnami/redis --version 25.5.3 -f ./helm/infra/redis/values.yaml -n url-shortener
-
-apply-k8s-minikube:
-	kubectl apply -k k8s/overlays/minikube
-
-apply-k8s-base:
-	kubectl apply -k k8s/base
-
-apply-argo:
-	kubectl apply -f root-app

@@ -7,8 +7,6 @@ A distributed url shortener written in Go and gRPC for high performance.
 backend -> backend files (Go)
 frontend -> frontend files (ReactJS)
 docs -> diagrams (ERD, C4, sequence)
-deploy -> gitops files (k8s, helm, argocd)
-infra -> infrastructure files (terraform, ansible)
 
 ## How To Run
 
@@ -38,7 +36,14 @@ make sure you have Docker installed (check with docker --version)
 - First, run make docker-build in cmd (builds docker images)
 - Second, run make run-prod in cmd and volah
 
-#### Kubernetes
 
-apps runs in k8s
-databases in k8s
+I have a project:
+Makefile
+README.md
+frontend/
+backend/
+gitops/
+
+I have changes in Makefile, README.md, gitops/, frontend/
+I wanna add Makefile, README.md, gitops/ to git and commit them expect frontend, I don't wanna add it
+how?
