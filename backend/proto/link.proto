@@ -49,6 +49,10 @@ message UpdateLinkExpiryRequest {
   google.protobuf.Timestamp expires_at = 3;
 }
 
+message UpdateLinkExpiryResponse {
+  Link link = 1;
+}
+
 message DeleteLinkRequest {
   string user_id = 1;
   string code = 2;
@@ -58,6 +62,6 @@ service LinkService {
   rpc ListLinks(ListLinksRequest) returns (ListLinksResponse);
   rpc GetLink(GetLinkRequest) returns (GetLinkResponse);
   rpc CreateLink(CreateLinkRequest) returns (CreateLinkResponse);
-  rpc UpdateLinkExpiry(UpdateLinkExpiryRequest) returns (google.protobuf.Empty);
+  rpc UpdateLinkExpiry(UpdateLinkExpiryRequest) returns (UpdateLinkExpiryResponse);
   rpc DeleteLink(DeleteLinkRequest) returns (google.protobuf.Empty);
 }

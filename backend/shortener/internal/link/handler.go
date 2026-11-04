@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"time"
 
 	"aziz.dev/shortener/internal/pb"
 	"github.com/google/uuid"
@@ -86,37 +87,34 @@ func (s *grpcServer) GetLink(ctx context.Context, req *pb.GetLinkRequest) (*pb.G
 	return &pb.GetLinkResponse{Link: toProto(l)}, nil
 }
 
+// CreateLink: expires_at is optional; unset means the link never expires.
 func (s *grpcServer) CreateLink(ctx context.Context, req *pb.CreateLinkRequest) (*pb.CreateLinkResponse, error) {
 	userID, err := parseUserID(req.GetUserId())
 	if err != nil {
 		return nil, err
 	}
-	if req.GetExpiresAt() == nil {
-		return nil, status.Error(codes.InvalidArgument, "expires_at is required")
-	}
-
-	created, err := s.service.Create(ctx, userID, req.GetOriginalUrl(), req.GetExpiresAt().AsTime())
+ 
+	created, err := s.service.Create(ctx, userID, req.GetOriginalUrl(), fromTimestamp(req.GetExpiresAt()))
 	if err != nil {
 		return nil, toStatus(err, userID)
 	}
 	return &pb.CreateLinkResponse{Link: toProto(created)}, nil
 }
-
-func (s *grpcServer) UpdateLinkExpiry(ctx context.Context, req *pb.UpdateLinkExpiryRequest) (*emptypb.Empty, error) {
+ 
+// UpdateLinkExpiry: unset expires_at removes the expiry (link never expires).
+func (s *grpcServer) UpdateLinkExpiry(ctx context.Context, req *pb.UpdateLinkExpiryRequest) (*pb.UpdateLinkExpiryResponse, error) {
 	userID, err := parseUserID(req.GetUserId())
 	if err != nil {
 		return nil, err
 	}
 
-	if req.ExpiresAt == nil {
-		return nil, status.Error(codes.InvalidArgument, "expires_at is required")
-	}
-
-	if _, err := s.service.UpdateExpiry(ctx, userID, req.GetCode(), req.GetExpiresAt().AsTime()); err != nil {
+	updated, err := s.service.UpdateExpiry(ctx, userID, req.GetCode(), fromTimestamp(req.GetExpiresAt()))
+ 
+	if err != nil {
 		return nil, toStatus(err, userID)
 	}
 
-	return &emptypb.Empty{}, nil
+	return &pb.UpdateLinkExpiryResponse{Link: toProto(updated)}, nil
 }
 
 func (s *grpcServer) DeleteLink(ctx context.Context, req *pb.DeleteLinkRequest) (*emptypb.Empty, error) {
@@ -132,6 +130,17 @@ func (s *grpcServer) DeleteLink(ctx context.Context, req *pb.DeleteLinkRequest) 
 	return &emptypb.Empty{}, nil
 }
 
+// clampPage applies defaults and bounds to pagination params.
+func clampPage(limit, offset int32) (int32, int32) {
+	switch {
+	case limit <= 0:
+		limit = defaultLimit
+	case limit > maxLimit:
+		limit = maxLimit
+	}
+	return limit, max(offset, 0)
+}
+ 
 // toProto is the domain -> wire boundary.
 func toProto(l *Link) *pb.Link {
 	out := &pb.Link{
@@ -140,12 +149,20 @@ func toProto(l *Link) *pb.Link {
 		IsActive:    l.IsActive,
 		CreatedAt:   timestamppb.New(l.CreatedAt),
 	}
-	// leave expires_at unset when there's no expiry,
-	// otherwise a zero time becomes year 1
-	if !l.ExpiresAt.IsZero() {
-		out.ExpiresAt = timestamppb.New(l.ExpiresAt)
+	// leave expires_at unset when there's no expiry
+	if l.ExpiresAt != nil {
+		out.ExpiresAt = timestamppb.New(*l.ExpiresAt)
 	}
 	return out
+}
+
+// fromTimestamp is the wire -> domain boundary; unset becomes nil.
+func fromTimestamp(ts *timestamppb.Timestamp) *time.Time {
+	if ts == nil {
+		return nil
+	}
+	t := ts.AsTime()
+	return &t
 }
 
 func parseUserID(s string) (uuid.UUID, error) {

@@ -15,7 +15,7 @@ type Link struct {
 	UserID      uuid.UUID
 	Code        string
 	OriginalUrl string
-	ExpiresAt   time.Time
+	ExpiresAt   *time.Time
 	IsActive    bool
 	CreatedAt   time.Time
 }

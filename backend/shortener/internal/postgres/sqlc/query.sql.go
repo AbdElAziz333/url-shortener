@@ -22,7 +22,7 @@ type CreateLinkParams struct {
 	UserID      uuid.UUID
 	Code        string
 	OriginalUrl string
-	ExpiresAt   time.Time
+	ExpiresAt   *time.Time
 }
 
 func (q *Queries) CreateLink(ctx context.Context, arg CreateLinkParams) (Link, error) {
@@ -150,7 +150,7 @@ RETURNING id, user_id, code, original_url, expires_at, is_active, created_at
 type UpdateLinkExpiryParams struct {
 	Code      string
 	UserID    uuid.UUID
-	ExpiresAt time.Time
+	ExpiresAt *time.Time
 }
 
 func (q *Queries) UpdateLinkExpiry(ctx context.Context, arg UpdateLinkExpiryParams) (Link, error) {

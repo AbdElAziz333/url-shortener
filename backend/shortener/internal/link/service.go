@@ -30,7 +30,7 @@ const (
 type Link struct {
 	Code        string
 	OriginalURL string
-	ExpiresAt   time.Time
+	ExpiresAt   *time.Time
 	IsActive    bool
 	CreatedAt   time.Time
 }
@@ -38,8 +38,8 @@ type Link struct {
 type Service interface {
 	GetAll(ctx context.Context, userID uuid.UUID, limit, offset int32) ([]Link, error)
 	Get(ctx context.Context, userID uuid.UUID, code string) (*Link, error)
-	Create(ctx context.Context, userID uuid.UUID, originalURL string, expiresAt time.Time) (*Link, error)
-	UpdateExpiry(ctx context.Context, userID uuid.UUID, code string, expiresAt time.Time) (*Link, error)
+	Create(ctx context.Context, userID uuid.UUID, originalURL string, expiresAt *time.Time) (*Link, error)
+	UpdateExpiry(ctx context.Context, userID uuid.UUID, code string, expiresAt *time.Time) (*Link, error)
 	Delete(ctx context.Context, userID uuid.UUID, code string) error
 }
 
@@ -80,18 +80,18 @@ func (s *service) Get(ctx context.Context, userID uuid.UUID, code string) (*Link
 	return ptr(toLink(row)), nil
 }
 
-func (s *service) Create(ctx context.Context, userID uuid.UUID, originalURL string, expiresAt time.Time) (*Link, error) {
+func (s *service) Create(ctx context.Context, userID uuid.UUID, originalURL string, expiresAt *time.Time) (*Link, error) {
 	expiry, err := normalizeExpiry(expiresAt)
 	if err != nil {
 		return nil, err // keeps the message clean for the client
 	}
-
-	for i := 0; i < maxCodeAttempts; i++ {
+ 
+	for range maxCodeAttempts {
 		code, err := generateRandomCode(codeLength)
 		if err != nil {
 			return nil, fmt.Errorf("generate code: %w", err)
 		}
-
+ 
 		row, err := s.q.CreateLink(ctx, sqlcgen.CreateLinkParams{
 			UserID:      userID,
 			Code:        code,
@@ -104,16 +104,17 @@ func (s *service) Create(ctx context.Context, userID uuid.UUID, originalURL stri
 		if !isUniqueViolation(err) {
 			return nil, fmt.Errorf("create link: %w", err)
 		}
+		// code collision: try again with a new one
 	}
 	return nil, ErrCodeGen
 }
 
-func (s *service) UpdateExpiry(ctx context.Context, userID uuid.UUID, code string, expiresAt time.Time) (*Link, error) {
+func (s *service) UpdateExpiry(ctx context.Context, userID uuid.UUID, code string, expiresAt *time.Time) (*Link, error) {
 	expiry, err := normalizeExpiry(expiresAt)
 	if err != nil {
 		return nil, err
 	}
-
+ 
 	row, err := s.q.UpdateLinkExpiry(ctx, sqlcgen.UpdateLinkExpiryParams{
 		Code:      code,
 		UserID:    userID,
@@ -136,20 +137,24 @@ func (s *service) Delete(ctx context.Context, userID uuid.UUID, code string) err
 	return nil
 }
 
-func normalizeExpiry(t time.Time) (time.Time, error) {
-	y, m, d := t.UTC().Date()
-	expiry := time.Date(y, m, d, 0, 0, 0, 0, time.UTC)
-
-	ny, nm, nd := time.Now().UTC().Date()
-	today := time.Date(ny, nm, nd, 0, 0, 0, 0, time.UTC)
-
-	// Must be strictly in the future (tomorrow or later).
-	// Use expiry.Before(today) instead if "today" should be allowed.
-	if !expiry.After(today) {
-		return time.Time{}, ErrInvalidExpiry
+// normalizeExpiry truncates t to midnight UTC and requires it to be strictly
+// in the future (tomorrow or later). A nil input means "no expiry" and is
+// returned as nil. Use expiry.Before(today) instead if "today" should be allowed.
+func normalizeExpiry(t *time.Time) (*time.Time, error) {
+	if t == nil {
+		return nil, nil
 	}
-
-	return expiry, nil
+ 
+	expiry := truncateToDayUTC(*t)
+	if !expiry.After(truncateToDayUTC(time.Now())) {
+		return nil, ErrInvalidExpiry
+	}
+	return &expiry, nil
+}
+ 
+func truncateToDayUTC(t time.Time) time.Time {
+	y, m, d := t.UTC().Date()
+	return time.Date(y, m, d, 0, 0, 0, 0, time.UTC)
 }
 
 // wrapErr maps "no rows" to ErrNotFound and wraps anything else with context.

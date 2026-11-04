@@ -463,6 +463,50 @@ func (x *UpdateLinkExpiryRequest) GetExpiresAt() *timestamppb.Timestamp {
 	return nil
 }
 
+type UpdateLinkExpiryResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Link          *Link                  `protobuf:"bytes,1,opt,name=link,proto3" json:"link,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateLinkExpiryResponse) Reset() {
+	*x = UpdateLinkExpiryResponse{}
+	mi := &file_link_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateLinkExpiryResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateLinkExpiryResponse) ProtoMessage() {}
+
+func (x *UpdateLinkExpiryResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_link_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateLinkExpiryResponse.ProtoReflect.Descriptor instead.
+func (*UpdateLinkExpiryResponse) Descriptor() ([]byte, []int) {
+	return file_link_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *UpdateLinkExpiryResponse) GetLink() *Link {
+	if x != nil {
+		return x.Link
+	}
+	return nil
+}
+
 type DeleteLinkRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
@@ -473,7 +517,7 @@ type DeleteLinkRequest struct {
 
 func (x *DeleteLinkRequest) Reset() {
 	*x = DeleteLinkRequest{}
-	mi := &file_link_proto_msgTypes[8]
+	mi := &file_link_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -485,7 +529,7 @@ func (x *DeleteLinkRequest) String() string {
 func (*DeleteLinkRequest) ProtoMessage() {}
 
 func (x *DeleteLinkRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_link_proto_msgTypes[8]
+	mi := &file_link_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -498,7 +542,7 @@ func (x *DeleteLinkRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteLinkRequest.ProtoReflect.Descriptor instead.
 func (*DeleteLinkRequest) Descriptor() ([]byte, []int) {
-	return file_link_proto_rawDescGZIP(), []int{8}
+	return file_link_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *DeleteLinkRequest) GetUserId() string {
@@ -551,16 +595,18 @@ const file_link_proto_rawDesc = "" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
 	"\x04code\x18\x02 \x01(\tR\x04code\x129\n" +
 	"\n" +
-	"expires_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\"@\n" +
+	"expires_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\"?\n" +
+	"\x18UpdateLinkExpiryResponse\x12#\n" +
+	"\x04link\x18\x01 \x01(\v2\x0f.shortener.LinkR\x04link\"@\n" +
 	"\x11DeleteLinkRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
-	"\x04code\x18\x02 \x01(\tR\x04code2\xf6\x02\n" +
+	"\x04code\x18\x02 \x01(\tR\x04code2\x83\x03\n" +
 	"\vLinkService\x12F\n" +
 	"\tListLinks\x12\x1b.shortener.ListLinksRequest\x1a\x1c.shortener.ListLinksResponse\x12@\n" +
 	"\aGetLink\x12\x19.shortener.GetLinkRequest\x1a\x1a.shortener.GetLinkResponse\x12I\n" +
 	"\n" +
-	"CreateLink\x12\x1c.shortener.CreateLinkRequest\x1a\x1d.shortener.CreateLinkResponse\x12N\n" +
-	"\x10UpdateLinkExpiry\x12\".shortener.UpdateLinkExpiryRequest\x1a\x16.google.protobuf.Empty\x12B\n" +
+	"CreateLink\x12\x1c.shortener.CreateLinkRequest\x1a\x1d.shortener.CreateLinkResponse\x12[\n" +
+	"\x10UpdateLinkExpiry\x12\".shortener.UpdateLinkExpiryRequest\x1a#.shortener.UpdateLinkExpiryResponse\x12B\n" +
 	"\n" +
 	"DeleteLink\x12\x1c.shortener.DeleteLinkRequest\x1a\x16.google.protobuf.EmptyB Z\x1eaziz.dev/shortener/internal/pbb\x06proto3"
 
@@ -576,43 +622,45 @@ func file_link_proto_rawDescGZIP() []byte {
 	return file_link_proto_rawDescData
 }
 
-var file_link_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_link_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
 var file_link_proto_goTypes = []any{
-	(*Link)(nil),                    // 0: shortener.Link
-	(*ListLinksRequest)(nil),        // 1: shortener.ListLinksRequest
-	(*ListLinksResponse)(nil),       // 2: shortener.ListLinksResponse
-	(*GetLinkRequest)(nil),          // 3: shortener.GetLinkRequest
-	(*GetLinkResponse)(nil),         // 4: shortener.GetLinkResponse
-	(*CreateLinkRequest)(nil),       // 5: shortener.CreateLinkRequest
-	(*CreateLinkResponse)(nil),      // 6: shortener.CreateLinkResponse
-	(*UpdateLinkExpiryRequest)(nil), // 7: shortener.UpdateLinkExpiryRequest
-	(*DeleteLinkRequest)(nil),       // 8: shortener.DeleteLinkRequest
-	(*timestamppb.Timestamp)(nil),   // 9: google.protobuf.Timestamp
-	(*emptypb.Empty)(nil),           // 10: google.protobuf.Empty
+	(*Link)(nil),                     // 0: shortener.Link
+	(*ListLinksRequest)(nil),         // 1: shortener.ListLinksRequest
+	(*ListLinksResponse)(nil),        // 2: shortener.ListLinksResponse
+	(*GetLinkRequest)(nil),           // 3: shortener.GetLinkRequest
+	(*GetLinkResponse)(nil),          // 4: shortener.GetLinkResponse
+	(*CreateLinkRequest)(nil),        // 5: shortener.CreateLinkRequest
+	(*CreateLinkResponse)(nil),       // 6: shortener.CreateLinkResponse
+	(*UpdateLinkExpiryRequest)(nil),  // 7: shortener.UpdateLinkExpiryRequest
+	(*UpdateLinkExpiryResponse)(nil), // 8: shortener.UpdateLinkExpiryResponse
+	(*DeleteLinkRequest)(nil),        // 9: shortener.DeleteLinkRequest
+	(*timestamppb.Timestamp)(nil),    // 10: google.protobuf.Timestamp
+	(*emptypb.Empty)(nil),            // 11: google.protobuf.Empty
 }
 var file_link_proto_depIdxs = []int32{
-	9,  // 0: shortener.Link.expires_at:type_name -> google.protobuf.Timestamp
-	9,  // 1: shortener.Link.created_at:type_name -> google.protobuf.Timestamp
+	10, // 0: shortener.Link.expires_at:type_name -> google.protobuf.Timestamp
+	10, // 1: shortener.Link.created_at:type_name -> google.protobuf.Timestamp
 	0,  // 2: shortener.ListLinksResponse.links:type_name -> shortener.Link
 	0,  // 3: shortener.GetLinkResponse.link:type_name -> shortener.Link
-	9,  // 4: shortener.CreateLinkRequest.expires_at:type_name -> google.protobuf.Timestamp
+	10, // 4: shortener.CreateLinkRequest.expires_at:type_name -> google.protobuf.Timestamp
 	0,  // 5: shortener.CreateLinkResponse.link:type_name -> shortener.Link
-	9,  // 6: shortener.UpdateLinkExpiryRequest.expires_at:type_name -> google.protobuf.Timestamp
-	1,  // 7: shortener.LinkService.ListLinks:input_type -> shortener.ListLinksRequest
-	3,  // 8: shortener.LinkService.GetLink:input_type -> shortener.GetLinkRequest
-	5,  // 9: shortener.LinkService.CreateLink:input_type -> shortener.CreateLinkRequest
-	7,  // 10: shortener.LinkService.UpdateLinkExpiry:input_type -> shortener.UpdateLinkExpiryRequest
-	8,  // 11: shortener.LinkService.DeleteLink:input_type -> shortener.DeleteLinkRequest
-	2,  // 12: shortener.LinkService.ListLinks:output_type -> shortener.ListLinksResponse
-	4,  // 13: shortener.LinkService.GetLink:output_type -> shortener.GetLinkResponse
-	6,  // 14: shortener.LinkService.CreateLink:output_type -> shortener.CreateLinkResponse
-	10, // 15: shortener.LinkService.UpdateLinkExpiry:output_type -> google.protobuf.Empty
-	10, // 16: shortener.LinkService.DeleteLink:output_type -> google.protobuf.Empty
-	12, // [12:17] is the sub-list for method output_type
-	7,  // [7:12] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	10, // 6: shortener.UpdateLinkExpiryRequest.expires_at:type_name -> google.protobuf.Timestamp
+	0,  // 7: shortener.UpdateLinkExpiryResponse.link:type_name -> shortener.Link
+	1,  // 8: shortener.LinkService.ListLinks:input_type -> shortener.ListLinksRequest
+	3,  // 9: shortener.LinkService.GetLink:input_type -> shortener.GetLinkRequest
+	5,  // 10: shortener.LinkService.CreateLink:input_type -> shortener.CreateLinkRequest
+	7,  // 11: shortener.LinkService.UpdateLinkExpiry:input_type -> shortener.UpdateLinkExpiryRequest
+	9,  // 12: shortener.LinkService.DeleteLink:input_type -> shortener.DeleteLinkRequest
+	2,  // 13: shortener.LinkService.ListLinks:output_type -> shortener.ListLinksResponse
+	4,  // 14: shortener.LinkService.GetLink:output_type -> shortener.GetLinkResponse
+	6,  // 15: shortener.LinkService.CreateLink:output_type -> shortener.CreateLinkResponse
+	8,  // 16: shortener.LinkService.UpdateLinkExpiry:output_type -> shortener.UpdateLinkExpiryResponse
+	11, // 17: shortener.LinkService.DeleteLink:output_type -> google.protobuf.Empty
+	13, // [13:18] is the sub-list for method output_type
+	8,  // [8:13] is the sub-list for method input_type
+	8,  // [8:8] is the sub-list for extension type_name
+	8,  // [8:8] is the sub-list for extension extendee
+	0,  // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_link_proto_init() }
@@ -626,7 +674,7 @@ func file_link_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_link_proto_rawDesc), len(file_link_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   9,
+			NumMessages:   10,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -78,30 +78,26 @@ func (h *Handler) CreateLink(c *gin.Context) {
 	if !ok {
 		return
 	}
-
+ 
 	var body struct {
 		OriginalURL string     `json:"original_url" binding:"required,url"`
-		ExpiresAt   *time.Time `json:"expires_at"`
+		ExpiresAt   *time.Time `json:"expires_at"` // optional: omitted/null = never expires
 	}
 	if err := c.ShouldBindJSON(&body); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-
-	req := &linkpb.CreateLinkRequest{
+ 
+	resp, err := h.clients.Link.CreateLink(c.Request.Context(), &linkpb.CreateLinkRequest{
 		UserId:      userID,
 		OriginalUrl: body.OriginalURL,
-	}
-	if body.ExpiresAt != nil {
-		req.ExpiresAt = timestamppb.New(*body.ExpiresAt)
-	}
-
-	resp, err := h.clients.Link.CreateLink(c.Request.Context(), req)
+		ExpiresAt:   toTimestamp(body.ExpiresAt),
+	})
 	if err != nil {
 		writeGRPCError(c, err)
 		return
 	}
-
+ 
 	c.JSON(http.StatusCreated, gin.H{"data": linkToJSON(resp.GetLink())})
 }
 
@@ -110,27 +106,26 @@ func (h *Handler) UpdateExpiry(c *gin.Context) {
 	if !ok {
 		return
 	}
-
+ 
 	var body struct {
-		ExpiresAt time.Time `json:"expires_at" binding:"required"`
+		ExpiresAt *time.Time `json:"expires_at"` // null/omitted removes the expiry
 	}
 	if err := c.ShouldBindJSON(&body); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-
-	_, err := h.clients.Link.UpdateLinkExpiry(c.Request.Context(), &linkpb.UpdateLinkExpiryRequest{
+ 
+	resp, err := h.clients.Link.UpdateLinkExpiry(c.Request.Context(), &linkpb.UpdateLinkExpiryRequest{
 		UserId:    userID,
 		Code:      c.Param("code"),
-		ExpiresAt: timestamppb.New(body.ExpiresAt),
+		ExpiresAt: toTimestamp(body.ExpiresAt),
 	})
 	if err != nil {
 		writeGRPCError(c, err)
 		return
 	}
-
-	//TODO: i wanna return empty response instead of gin.H
-	c.JSON(http.StatusOK, gin.H{"message": "successfully updated expiry"})
+ 
+	c.JSON(http.StatusOK, gin.H{"data": linkToJSON(resp.GetLink())})
 }
 
 func (h *Handler) DeleteLink(c *gin.Context) {
@@ -138,7 +133,7 @@ func (h *Handler) DeleteLink(c *gin.Context) {
 	if !ok {
 		return
 	}
-
+ 
 	_, err := h.clients.Link.DeleteLink(c.Request.Context(), &linkpb.DeleteLinkRequest{
 		UserId: userID,
 		Code:   c.Param("code"),
@@ -147,9 +142,8 @@ func (h *Handler) DeleteLink(c *gin.Context) {
 		writeGRPCError(c, err)
 		return
 	}
-
-	//TODO: i wanna return empty response instead of gin.H
-	c.JSON(http.StatusOK, gin.H{"message": "successfully deleted link"})
+ 
+	c.Status(http.StatusNoContent)
 }
 
 // requireUserID returns the authenticated user's ID as a string for the gRPC
@@ -180,6 +174,14 @@ func writeGRPCError(c *gin.Context, err error) {
 	}
 
 	c.JSON(httpStatus, gin.H{"error": msg})
+}
+
+// toTimestamp converts an optional time to an optional proto timestamp.
+func toTimestamp(t *time.Time) *timestamppb.Timestamp {
+	if t == nil {
+		return nil
+	}
+	return timestamppb.New(*t)
 }
 
 func linksToJSON(links []*linkpb.Link) []gin.H {

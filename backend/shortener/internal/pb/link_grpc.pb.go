@@ -34,7 +34,7 @@ type LinkServiceClient interface {
 	ListLinks(ctx context.Context, in *ListLinksRequest, opts ...grpc.CallOption) (*ListLinksResponse, error)
 	GetLink(ctx context.Context, in *GetLinkRequest, opts ...grpc.CallOption) (*GetLinkResponse, error)
 	CreateLink(ctx context.Context, in *CreateLinkRequest, opts ...grpc.CallOption) (*CreateLinkResponse, error)
-	UpdateLinkExpiry(ctx context.Context, in *UpdateLinkExpiryRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	UpdateLinkExpiry(ctx context.Context, in *UpdateLinkExpiryRequest, opts ...grpc.CallOption) (*UpdateLinkExpiryResponse, error)
 	DeleteLink(ctx context.Context, in *DeleteLinkRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 }
 
@@ -76,9 +76,9 @@ func (c *linkServiceClient) CreateLink(ctx context.Context, in *CreateLinkReques
 	return out, nil
 }
 
-func (c *linkServiceClient) UpdateLinkExpiry(ctx context.Context, in *UpdateLinkExpiryRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+func (c *linkServiceClient) UpdateLinkExpiry(ctx context.Context, in *UpdateLinkExpiryRequest, opts ...grpc.CallOption) (*UpdateLinkExpiryResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(emptypb.Empty)
+	out := new(UpdateLinkExpiryResponse)
 	err := c.cc.Invoke(ctx, LinkService_UpdateLinkExpiry_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -103,7 +103,7 @@ type LinkServiceServer interface {
 	ListLinks(context.Context, *ListLinksRequest) (*ListLinksResponse, error)
 	GetLink(context.Context, *GetLinkRequest) (*GetLinkResponse, error)
 	CreateLink(context.Context, *CreateLinkRequest) (*CreateLinkResponse, error)
-	UpdateLinkExpiry(context.Context, *UpdateLinkExpiryRequest) (*emptypb.Empty, error)
+	UpdateLinkExpiry(context.Context, *UpdateLinkExpiryRequest) (*UpdateLinkExpiryResponse, error)
 	DeleteLink(context.Context, *DeleteLinkRequest) (*emptypb.Empty, error)
 	mustEmbedUnimplementedLinkServiceServer()
 }
@@ -124,7 +124,7 @@ func (UnimplementedLinkServiceServer) GetLink(context.Context, *GetLinkRequest) 
 func (UnimplementedLinkServiceServer) CreateLink(context.Context, *CreateLinkRequest) (*CreateLinkResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateLink not implemented")
 }
-func (UnimplementedLinkServiceServer) UpdateLinkExpiry(context.Context, *UpdateLinkExpiryRequest) (*emptypb.Empty, error) {
+func (UnimplementedLinkServiceServer) UpdateLinkExpiry(context.Context, *UpdateLinkExpiryRequest) (*UpdateLinkExpiryResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdateLinkExpiry not implemented")
 }
 func (UnimplementedLinkServiceServer) DeleteLink(context.Context, *DeleteLinkRequest) (*emptypb.Empty, error) {

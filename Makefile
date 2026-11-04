@@ -71,7 +71,7 @@ run_npm:
 
 generate_proto:
 	cd backend/shortener && mkdir -p internal/pb && protoc --proto_path=../proto --go_out=internal/pb --go_opt=paths=source_relative --go-grpc_out=internal/pb --go-grpc_opt=paths=source_relative ../proto/link.proto
-	cd backend/gateway && mkdir -p internal/pb/shortener && protoc --proto_path=../proto --go_out=internal/pb/shortener --go_opt=paths=source_relative --go_opt=Mlink.proto=aziz.dev/gateway/internal/pb/shortener --go-grpc_out=internal/pb/shortener --go-grpc_opt=paths=source_relative --go-grpc_opt=Mlink.proto=aziz.dev/gateway/internal/pb/shortener ../proto/link.proto
+	cd backend/gateway && mkdir -p internal/pb/link && protoc --proto_path=../proto --go_out=internal/pb/link --go_opt=paths=source_relative --go_opt=Mlink.proto=aziz.dev/gateway/internal/pb/link --go-grpc_out=internal/pb/link --go-grpc_opt=paths=source_relative --go-grpc_opt=Mlink.proto=aziz.dev/gateway/internal/pb/link ../proto/link.proto
 
 # SQL Migrations
 
