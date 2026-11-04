@@ -7,13 +7,13 @@ import (
 )
 
 type LoginRequest struct {
-	Email string `json:"email"`
-	Password string `json:"password"`
+	Email string `json:"email" binding:"required,email,max=254"`
+	Password string `json:"password" binding:"required,min=8,max=72"`
 }
 
 type SignupRequest struct {
-	Email string `json:"email"`
-	Password string `json:"password"`
+	Email string `json:"email" binding:"required,email,max=254"`
+	Password string `json:"password" binding:"required,min=8,max=72"`
 }
 
 type Dto struct {

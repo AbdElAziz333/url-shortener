@@ -5,15 +5,15 @@ import (
 	"net/http"
 
 	"aziz.dev/gateway/internal/middleware"
+	"aziz.dev/gateway/internal/security"
 	"github.com/gin-gonic/gin"
-	"github.com/google/uuid"
 	"github.com/sirupsen/logrus"
 )
 
 const (
-	refreshCookieName   = "refresh_token"
-	refreshCookieMaxAge = 60 * 60 * 24 * 7 // seconds
-	cookieDomain        = "localhost"
+	refreshCookieName = "refresh_token"
+	refreshCookiePath = "/auth" // only sent to /auth/refresh and /auth/logout
+	cookieDomain      = "localhost"
 )
 
 type Handler struct {
@@ -24,51 +24,24 @@ func NewHandler(service Service) *Handler {
 	return &Handler{service: service}
 }
 
-func (h *Handler) RegisterRoutes(r *gin.RouterGroup) {
-	authRoutes := r.Group("/auth")
-	authRoutes.POST("/signup", h.Signup)
-	authRoutes.POST("/login", h.Login)
-	authRoutes.POST("/refresh", h.Refresh)
-	authRoutes.POST("/logout", h.Logout)
-	authRoutes.GET("/me", h.Me)
-}
-
 func (h *Handler) Me(c *gin.Context) {
-    // 1. Get the user ID string set by the AccessTokenMiddleware
-    userIDVal, exists := c.Get(middleware.UserIDKey) // Make sure this key matches your middleware constant
-    if !exists {
-        c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
-        return
-    }
+	id, ok := middleware.UserID(c)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
 
-    userIDStr, ok := userIDVal.(string)
-    if !ok {
-        c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
-        return
-    }
+	u, err := h.service.Me(c.Request.Context(), id)
+	if err != nil {
+		respondError(c, err)
+		return
+	}
 
-    // 2. Parse the string into a uuid.UUID
-    id, err := uuid.Parse(userIDStr)
-    if err != nil {
-        c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid user id format"})
-        return
-    }
-
-    // 3. Fetch user details from the service
-    user, err := h.service.Me(c.Request.Context(), id)
-    if err != nil {
-        respondError(c, err)
-        return
-    }
-
-    c.JSON(http.StatusOK, gin.H{
-        "data": user,
-    })
+	c.JSON(http.StatusOK, gin.H{"data": u})
 }
 
 func (h *Handler) Signup(c *gin.Context) {
 	var req SignupRequest
-
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
@@ -84,7 +57,6 @@ func (h *Handler) Signup(c *gin.Context) {
 
 func (h *Handler) Login(c *gin.Context) {
 	var req LoginRequest
-
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
@@ -96,29 +68,52 @@ func (h *Handler) Login(c *gin.Context) {
 		return
 	}
 
-	setTokens(c, tokens.Token)
+	writeTokens(c, tokens)
 }
 
 func (h *Handler) Refresh(c *gin.Context) {
-	tokens, err := h.service.Refresh(c.Request.Context())
-
+	refreshToken, err := c.Cookie(refreshCookieName)
 	if err != nil {
+		respondError(c, security.ErrInvalidToken)
+		return
+	}
+
+	tokens, err := h.service.Refresh(c.Request.Context(), refreshToken)
+	if err != nil {
+		// Drop the dead cookie so the client stops sending it.
+		if errors.Is(err, security.ErrInvalidToken) {
+			setRefreshCookie(c, "", -1)
+		}
 		respondError(c, err)
 		return
 	}
 
-	setTokens(c, tokens.Token)
+	writeTokens(c, tokens)
 }
 
 func (h *Handler) Logout(c *gin.Context) {
-	c.SetCookie(refreshCookieName, "", -1, "/", cookieDomain, false, true)
+	if refreshToken, err := c.Cookie(refreshCookieName); err == nil {
+		if err := h.service.Logout(c.Request.Context(), refreshToken); err != nil {
+			respondError(c, err)
+			return
+		}
+	}
+
+	setRefreshCookie(c, "", -1)
 	c.Status(http.StatusOK)
 }
 
-func setTokens(c *gin.Context, token string) {
-	c.Header("access_token", token)
-	c.SetCookie(refreshCookieName, token, refreshCookieMaxAge, "/", cookieDomain, false, true)
+func writeTokens(c *gin.Context, tokens *security.TokenPair) {
+	c.Header("access_token", tokens.AccessToken)
+	setRefreshCookie(c, tokens.RefreshToken, int(tokens.RefreshTTL.Seconds()))
 	c.Status(http.StatusOK)
+}
+
+// setRefreshCookie is the only place the cookie attributes are defined, so
+// setting and clearing always use matching Path/Domain (browsers need that to delete it).
+func setRefreshCookie(c *gin.Context, value string, maxAge int) {
+	c.SetSameSite(http.SameSiteLaxMode)
+	c.SetCookie(refreshCookieName, value, maxAge, refreshCookiePath, cookieDomain, false, true) // TODO: Secure=true behind HTTPS
 }
 
 // respondError maps service errors to HTTP responses without leaking internals.
@@ -126,12 +121,10 @@ func respondError(c *gin.Context, err error) {
 	switch {
 	case errors.Is(err, ErrEmailTaken):
 		c.JSON(http.StatusConflict, gin.H{"error": err.Error()})
-	case errors.Is(err, ErrInvalidCredentials):
-		c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
+	case errors.Is(err, ErrInvalidCredentials), errors.Is(err, security.ErrInvalidToken):
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
 	case errors.Is(err, ErrInactiveAccount):
 		c.JSON(http.StatusForbidden, gin.H{"error": err.Error()})
-	case errors.Is(err, ErrNotImplemented):
-		c.JSON(http.StatusNotImplemented, gin.H{"error": err.Error()})
 	default:
 		logrus.WithError(err).WithField("path", c.Request.URL.Path).Error("request failed")
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})

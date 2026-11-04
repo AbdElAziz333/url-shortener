@@ -34,11 +34,16 @@ func NewHandler(clients *Clients) *Handler {
 }
 
 func (h *Handler) ListLinks(c *gin.Context) {
+	userID, ok := requireUserID(c)
+	if !ok {
+		return
+	}
+
     limit, _ := strconv.Atoi(c.DefaultQuery("limit", "20"))
     offset, _ := strconv.Atoi(c.DefaultQuery("offset", "0"))
 
     resp, err := h.clients.Link.ListLinks(c.Request.Context(), &linkpb.ListLinksRequest{
-        UserId: currentUserID(c),
+        UserId: userID,
         Limit:  int32(limit),
         Offset: int32(offset),
     })
@@ -51,8 +56,13 @@ func (h *Handler) ListLinks(c *gin.Context) {
 }
 
 func (h *Handler) GetLink(c *gin.Context) {
+	userID, ok := requireUserID(c)
+	if !ok {
+		return
+	}
+
 	resp, err := h.clients.Link.GetLink(c.Request.Context(), &linkpb.GetLinkRequest{
-		UserId: currentUserID(c),
+		UserId: userID,
 		Code: c.Param("code"),
 	})
 	if err != nil {
@@ -64,6 +74,11 @@ func (h *Handler) GetLink(c *gin.Context) {
 }
 
 func (h *Handler) CreateLink(c *gin.Context) {
+	userID, ok := requireUserID(c)
+	if !ok {
+		return
+	}
+
 	var body struct {
 		OriginalURL string     `json:"original_url" binding:"required,url"`
 		ExpiresAt   *time.Time `json:"expires_at"`
@@ -74,7 +89,7 @@ func (h *Handler) CreateLink(c *gin.Context) {
 	}
 
 	req := &linkpb.CreateLinkRequest{
-		UserId:      currentUserID(c),
+		UserId:      userID,
 		OriginalUrl: body.OriginalURL,
 	}
 	if body.ExpiresAt != nil {
@@ -91,6 +106,11 @@ func (h *Handler) CreateLink(c *gin.Context) {
 }
 
 func (h *Handler) UpdateExpiry(c *gin.Context) {
+	userID, ok := requireUserID(c)
+	if !ok {
+		return
+	}
+
 	var body struct {
 		ExpiresAt time.Time `json:"expires_at" binding:"required"`
 	}
@@ -100,7 +120,7 @@ func (h *Handler) UpdateExpiry(c *gin.Context) {
 	}
 
 	_, err := h.clients.Link.UpdateLinkExpiry(c.Request.Context(), &linkpb.UpdateLinkExpiryRequest{
-		UserId:    currentUserID(c),
+		UserId:    userID,
 		Code:      c.Param("code"),
 		ExpiresAt: timestamppb.New(body.ExpiresAt),
 	})
@@ -109,12 +129,18 @@ func (h *Handler) UpdateExpiry(c *gin.Context) {
 		return
 	}
 
+	//TODO: i wanna return empty response instead of gin.H
 	c.JSON(http.StatusOK, gin.H{"message": "successfully updated expiry"})
 }
 
 func (h *Handler) DeleteLink(c *gin.Context) {
+	userID, ok := requireUserID(c)
+	if !ok {
+		return
+	}
+
 	_, err := h.clients.Link.DeleteLink(c.Request.Context(), &linkpb.DeleteLinkRequest{
-		UserId: currentUserID(c),
+		UserId: userID,
 		Code:   c.Param("code"),
 	})
 	if err != nil {
@@ -122,13 +148,19 @@ func (h *Handler) DeleteLink(c *gin.Context) {
 		return
 	}
 
+	//TODO: i wanna return empty response instead of gin.H
 	c.JSON(http.StatusOK, gin.H{"message": "successfully deleted link"})
 }
 
-// currentUserID returns the ID set by AccessTokenMiddleware, which has already
-// validated it, so the routes using this must sit behind that middleware.
-func currentUserID(c *gin.Context) string {
-	return c.GetString(middleware.UserIDKey)
+// requireUserID returns the authenticated user's ID as a string for the gRPC
+// request. It writes a 401 and returns false if the middleware didn't set one.
+func requireUserID(c *gin.Context) (string, bool) {
+	id, ok := middleware.UserID(c)
+	if !ok {
+		c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return "", false
+	}
+	return id.String(), true
 }
 
 // writeGRPCError translates a gRPC error into an HTTP response. Server-side

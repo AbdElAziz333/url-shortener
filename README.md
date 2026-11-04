@@ -35,15 +35,3 @@ make sure you have Docker installed (check with docker --version)
 
 - First, run make docker-build in cmd (builds docker images)
 - Second, run make run-prod in cmd and volah
-
-
-I have a project:
-Makefile
-README.md
-frontend/
-backend/
-gitops/
-
-I have changes in Makefile, README.md, gitops/, frontend/
-I wanna add Makefile, README.md, gitops/ to git and commit them expect frontend, I don't wanna add it
-how?
