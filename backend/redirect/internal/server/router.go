@@ -9,14 +9,12 @@ import (
 
 func NewRouter(resolverHandler *resolve.Handler) *gin.Engine {
 	router := gin.New()
+	router.Use(gin.Recovery(), gin.Logger())
 	router.HandleMethodNotAllowed = true
-	router.Use(
-		gin.Recovery(),
-		gin.Logger(),
-	)
+
+	router.GET("/health", healthHandler)
 
 	router.GET("/:code", resolverHandler.ResolveCode)
-	router.GET("/health", healthHandler)
 
 	return router
 }

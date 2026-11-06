@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"time"
 
 	sqlcgen "aziz.dev/gateway/internal/postgres/sqlc"
 	"aziz.dev/gateway/internal/security"
@@ -49,14 +48,10 @@ func (s *service) Signup(ctx context.Context, r *SignupRequest) error {
 		return fmt.Errorf("hash password: %w", err)
 	}
 
-	now := time.Now().UTC()
 	err = s.querier.CreateUser(ctx, sqlcgen.CreateUserParams{
-		ID:           uuid.New(),
 		Email:        r.Email,
 		PasswordHash: string(hash),
 		IsActive:     true,
-		CreatedAt:    now,
-		UpdatedAt:    now,
 	})
 
 	// The UNIQUE constraint is the source of truth; a pre-check would race.

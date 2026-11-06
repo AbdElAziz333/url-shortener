@@ -7,7 +7,6 @@ import (
 )
 
 func NewRouter() *gin.Engine {
-// func NewRouter(linkHandler *link.Handler) *gin.Engine {
 	router := gin.New()
 	router.Use(
 		gin.Recovery(),
@@ -15,11 +14,6 @@ func NewRouter() *gin.Engine {
 	)
 
 	router.GET("/shortener/health", healthHandler)
-	// shortenerGroup := router.Group("/shortener")
-	// shortenerGroup.GET("/health", healthHandler)
-
-	// linkGroup := shortenerGroup.Group("/api")
-	// linkHandler.RegisterRoutes(linkGroup)
 
 	return router
 }

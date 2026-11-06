@@ -2,6 +2,7 @@ package redis
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/redis/go-redis/v9"
 	"github.com/sirupsen/logrus"
@@ -10,19 +11,18 @@ import (
 )
 
 func NewClient(ctx context.Context, cfg *config.RedisConfig) (*redis.Client, error) {
-	logrus.WithField("addr", cfg.Addr).Info("Connecting to Redis")
+	logrus.WithField("addr", cfg.Addr).Info("connecting to redis")
+	
 	client := redis.NewClient(&redis.Options{
-		Addr:     cfg.Addr,
-		Username: cfg.User,
+		Addr: cfg.Addr,
 		Password: cfg.Password,
 	})
 	
-	err := client.Ping(ctx).Err()
-	if err != nil {
-		logrus.WithError(err).Error("Failed to connect to Redis")
-		return nil, err
+	if err := client.Ping(ctx).Err(); err != nil {
+		_ = client.Close()
+		return nil, fmt.Errorf("ping: %w", err)
 	}
 
-	logrus.Info("Successfully connected to Redis")
+	logrus.Info("connected to redis")
 	return client, nil
 }

@@ -13,27 +13,17 @@ import (
 )
 
 const createUser = `-- name: CreateUser :exec
-INSERT INTO users (id, email, password_hash, is_active, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO users (email, password_hash, is_active) VALUES ($1, $2, $3)
 `
 
 type CreateUserParams struct {
-	ID           uuid.UUID
 	Email        string
 	PasswordHash string
 	IsActive     bool
-	CreatedAt    time.Time
-	UpdatedAt    time.Time
 }
 
 func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) error {
-	_, err := q.db.Exec(ctx, createUser,
-		arg.ID,
-		arg.Email,
-		arg.PasswordHash,
-		arg.IsActive,
-		arg.CreatedAt,
-		arg.UpdatedAt,
-	)
+	_, err := q.db.Exec(ctx, createUser, arg.Email, arg.PasswordHash, arg.IsActive)
 	return err
 }
 
