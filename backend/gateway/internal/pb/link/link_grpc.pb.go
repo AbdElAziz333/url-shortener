@@ -20,11 +20,11 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	LinkService_ListLinks_FullMethodName        = "/shortener.LinkService/ListLinks"
-	LinkService_GetLink_FullMethodName          = "/shortener.LinkService/GetLink"
-	LinkService_CreateLink_FullMethodName       = "/shortener.LinkService/CreateLink"
-	LinkService_UpdateLinkExpiry_FullMethodName = "/shortener.LinkService/UpdateLinkExpiry"
-	LinkService_DeleteLink_FullMethodName       = "/shortener.LinkService/DeleteLink"
+	LinkService_ListLinks_FullMethodName  = "/shortener.LinkService/ListLinks"
+	LinkService_GetLink_FullMethodName    = "/shortener.LinkService/GetLink"
+	LinkService_CreateLink_FullMethodName = "/shortener.LinkService/CreateLink"
+	LinkService_UpdateLink_FullMethodName = "/shortener.LinkService/UpdateLink"
+	LinkService_DeleteLink_FullMethodName = "/shortener.LinkService/DeleteLink"
 )
 
 // LinkServiceClient is the client API for LinkService service.
@@ -34,7 +34,7 @@ type LinkServiceClient interface {
 	ListLinks(ctx context.Context, in *ListLinksRequest, opts ...grpc.CallOption) (*ListLinksResponse, error)
 	GetLink(ctx context.Context, in *GetLinkRequest, opts ...grpc.CallOption) (*GetLinkResponse, error)
 	CreateLink(ctx context.Context, in *CreateLinkRequest, opts ...grpc.CallOption) (*CreateLinkResponse, error)
-	UpdateLinkExpiry(ctx context.Context, in *UpdateLinkExpiryRequest, opts ...grpc.CallOption) (*UpdateLinkExpiryResponse, error)
+	UpdateLink(ctx context.Context, in *UpdateLinkRequest, opts ...grpc.CallOption) (*UpdateLinkResponse, error)
 	DeleteLink(ctx context.Context, in *DeleteLinkRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 }
 
@@ -76,10 +76,10 @@ func (c *linkServiceClient) CreateLink(ctx context.Context, in *CreateLinkReques
 	return out, nil
 }
 
-func (c *linkServiceClient) UpdateLinkExpiry(ctx context.Context, in *UpdateLinkExpiryRequest, opts ...grpc.CallOption) (*UpdateLinkExpiryResponse, error) {
+func (c *linkServiceClient) UpdateLink(ctx context.Context, in *UpdateLinkRequest, opts ...grpc.CallOption) (*UpdateLinkResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(UpdateLinkExpiryResponse)
-	err := c.cc.Invoke(ctx, LinkService_UpdateLinkExpiry_FullMethodName, in, out, cOpts...)
+	out := new(UpdateLinkResponse)
+	err := c.cc.Invoke(ctx, LinkService_UpdateLink_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -103,7 +103,7 @@ type LinkServiceServer interface {
 	ListLinks(context.Context, *ListLinksRequest) (*ListLinksResponse, error)
 	GetLink(context.Context, *GetLinkRequest) (*GetLinkResponse, error)
 	CreateLink(context.Context, *CreateLinkRequest) (*CreateLinkResponse, error)
-	UpdateLinkExpiry(context.Context, *UpdateLinkExpiryRequest) (*UpdateLinkExpiryResponse, error)
+	UpdateLink(context.Context, *UpdateLinkRequest) (*UpdateLinkResponse, error)
 	DeleteLink(context.Context, *DeleteLinkRequest) (*emptypb.Empty, error)
 	mustEmbedUnimplementedLinkServiceServer()
 }
@@ -124,8 +124,8 @@ func (UnimplementedLinkServiceServer) GetLink(context.Context, *GetLinkRequest) 
 func (UnimplementedLinkServiceServer) CreateLink(context.Context, *CreateLinkRequest) (*CreateLinkResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateLink not implemented")
 }
-func (UnimplementedLinkServiceServer) UpdateLinkExpiry(context.Context, *UpdateLinkExpiryRequest) (*UpdateLinkExpiryResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method UpdateLinkExpiry not implemented")
+func (UnimplementedLinkServiceServer) UpdateLink(context.Context, *UpdateLinkRequest) (*UpdateLinkResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateLink not implemented")
 }
 func (UnimplementedLinkServiceServer) DeleteLink(context.Context, *DeleteLinkRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteLink not implemented")
@@ -205,20 +205,20 @@ func _LinkService_CreateLink_Handler(srv interface{}, ctx context.Context, dec f
 	return interceptor(ctx, in, info, handler)
 }
 
-func _LinkService_UpdateLinkExpiry_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(UpdateLinkExpiryRequest)
+func _LinkService_UpdateLink_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateLinkRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(LinkServiceServer).UpdateLinkExpiry(ctx, in)
+		return srv.(LinkServiceServer).UpdateLink(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: LinkService_UpdateLinkExpiry_FullMethodName,
+		FullMethod: LinkService_UpdateLink_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(LinkServiceServer).UpdateLinkExpiry(ctx, req.(*UpdateLinkExpiryRequest))
+		return srv.(LinkServiceServer).UpdateLink(ctx, req.(*UpdateLinkRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -261,8 +261,8 @@ var LinkService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _LinkService_CreateLink_Handler,
 		},
 		{
-			MethodName: "UpdateLinkExpiry",
-			Handler:    _LinkService_UpdateLinkExpiry_Handler,
+			MethodName: "UpdateLink",
+			Handler:    _LinkService_UpdateLink_Handler,
 		},
 		{
 			MethodName: "DeleteLink",

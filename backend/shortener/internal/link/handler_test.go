@@ -17,8 +17,8 @@ type mockService struct {
 	Service
 	getAllFn       func(ctx context.Context, userID uuid.UUID, limit, offset int32) ([]Link, error)
 	getFn          func(ctx context.Context, userID uuid.UUID, code string) (*Link, error)
-	createFn       func(ctx context.Context, userID uuid.UUID, originalURL string, expiresAt *time.Time) (*Link, error)
-	updateExpiryFn func(ctx context.Context, userID uuid.UUID, code string, expiresAt *time.Time) (*Link, error)
+	createFn       func(ctx context.Context, userID uuid.UUID, code, originalURL string, expiresAt *time.Time, description string, maxClicks *int32) (*Link, error)
+	updateLinkFn func(ctx context.Context, userID uuid.UUID, code, description string, maxClicks *int32, expiresAt *time.Time) (*Link, error)
 	deleteFn       func(ctx context.Context, userID uuid.UUID, code string) error
 }
 
@@ -36,9 +36,9 @@ func (m *mockService) Get(ctx context.Context, userID uuid.UUID, code string) (*
 	return nil, ErrNotFound
 }
 
-func (m *mockService) Create(ctx context.Context, userID uuid.UUID, originalURL string, expiresAt *time.Time) (*Link, error) {
+func (m *mockService) Create(ctx context.Context, userID uuid.UUID, code, originalURL string, expiresAt *time.Time, description string, maxClicks *int32) (*Link, error) {
 	if m.createFn != nil {
-		return m.createFn(ctx, userID, originalURL, expiresAt)
+		return m.createFn(ctx, userID, code, originalURL, expiresAt, description, maxClicks)
 	}
 	return &Link{Code: "abc12345", OriginalURL: originalURL, IsActive: true, CreatedAt: time.Now()}, nil
 }
@@ -85,7 +85,7 @@ func TestGRPCServer_CreateLink_Success(t *testing.T) {
 	uid := uuid.New()
 	now := time.Now()
 	srv := NewGRPCServer(&mockService{
-		createFn: func(ctx context.Context, userID uuid.UUID, originalURL string, expiresAt *time.Time) (*Link, error) {
+		createFn: func(ctx context.Context, userID uuid.UUID, code, originalURL string, expiresAt *time.Time, description string, maxClicks *int32) (*Link, error) {
 			return &Link{
 				Code:        "abc12345",
 				OriginalURL: originalURL,

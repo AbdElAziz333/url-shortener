@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react"
 import { Link, useNavigate, useParams } from "react-router-dom"
-import { deleteLink, getLink, updateExpiry } from "../../services/linkService"
+import { deleteLink, getLink, updateLink } from "../../services/linkService"
 import { formatDate } from "../../utils/date"
-import UpdateExpiry from "../../components/UpdateExpiry"
-import type { LinkDto } from "../../types/linkTypes"
+import { formatClicks, formatOptionalDate } from "../../utils/linkFormat"
+import UpdateLink from "../../components/UpdateLink"
+import type { LinkDto, UpdateLinkRequest } from "../../types/linkTypes"
+import "../../styles/ui.css"
 
 const SHORT_URL_BASE = "http://localhost:8082"
 
@@ -40,16 +42,16 @@ export default function LinkPage() {
         }
     }, [code])
 
-    async function handleUpdateExpiry(expires_at: string): Promise<boolean> {
+    async function handleUpdateLink(request: UpdateLinkRequest): Promise<boolean> {
         if (!code) return false
 
         setError("")
         try {
-            setLink(await updateExpiry(code, { expires_at }))
+            setLink(await updateLink(code, request))
             return true
         } catch (err) {
-            console.error("error updating expiry:", err)
-            setError("Failed to update expiry")
+            console.error("error updating link:", err)
+            setError("Failed to update link")
             return false
         }
     }
@@ -67,41 +69,65 @@ export default function LinkPage() {
         }
     }
 
-    if (loading) return <p>loading...</p>
+    if (loading) return <div className="page"><p className="muted">Loading...</p></div>
 
     const shortUrl = link ? `${SHORT_URL_BASE}/${link.code}` : ""
 
     return (
-        <div>
-            <h1>Link</h1>
+        <div className="page">
+            <header className="page-header">
+                <h1 className="page-title">{link ? link.code : "Link"}</h1>
+                {link && (
+                    <span className={`badge ${link.isActive ? "badge-active" : "badge-inactive"}`}>
+                        {link.isActive ? "Active" : "Inactive"}
+                    </span>
+                )}
+            </header>
 
-            {error && <p role="alert">{error}</p>}
+            {error && <p className="alert" role="alert">{error}</p>}
 
             {link && (
-                <>
-                    <p>
-                        shortened url:{" "}
-                        <a href={shortUrl} target="_blank" rel="noopener noreferrer">{shortUrl}</a>
-                    </p>
-                    <p>
-                        original url: {" "}
-                        <a href={link.original_url} target="_blank" rel="noopener noreferrer">{link.original_url}</a>
-                    </p>
-                    <p>active: {String(link.is_active)}</p>
-                    <p>created at: {formatDate(link.created_at)}</p>
-                    <p>expires at: {link.expires_at ? formatDate(link.expires_at) : "never"}</p>
+                <div className="card">
+                    <dl className="detail-list">
+                        <dt>Short URL</dt>
+                        <dd><a href={shortUrl} target="_blank" rel="noopener noreferrer">{shortUrl}</a></dd>
 
-                    <UpdateExpiry onSubmit={handleUpdateExpiry} />
+                        <dt>Original URL</dt>
+                        <dd><a href={link.originalUrl} target="_blank" rel="noopener noreferrer">{link.originalUrl}</a></dd>
 
-                    <button onClick={handleDelete}>delete</button>
-                </>
+                        <dt>Description</dt>
+                        <dd>{link.description || <span className="muted">none</span>}</dd>
+
+                        <dt>Clicks</dt>
+                        <dd>{formatClicks(link.clickCount, link.maxClicks)}</dd>
+
+                        <dt>Max clicks</dt>
+                        <dd>{link.maxClicks ?? "unlimited"}</dd>
+
+                        <dt>Expires</dt>
+                        <dd>{formatOptionalDate(link.expiresAt, "never")}</dd>
+
+                        <dt>Last accessed</dt>
+                        <dd>{formatOptionalDate(link.lastAccessedAt, "never")}</dd>
+
+                        <dt>Created</dt>
+                        <dd>{formatDate(link.createdAt)}</dd>
+
+                        <dt>Last updated</dt>
+                        <dd>{formatDate(link.updatedAt)}</dd>
+                    </dl>
+
+                    <div className="btn-row">
+                        <UpdateLink link={link} onSubmit={handleUpdateLink} />
+                        <button className="btn btn-danger" onClick={handleDelete}>delete</button>
+                    </div>
+                </div>
             )}
 
-            <br />
-            <br />
-            <Link to="/links">My Links</Link>
-            <br />
-            <Link to="/home">Home Page</Link>
+            <nav className="page-nav">
+                <Link to="/links">My links</Link>
+                <Link to="/home">Home</Link>
+            </nav>
         </div>
     )
 }

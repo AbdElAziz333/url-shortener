@@ -24,14 +24,19 @@ const (
 )
 
 type Link struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Code          string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
-	OriginalUrl   string                 `protobuf:"bytes,2,opt,name=original_url,json=originalUrl,proto3" json:"original_url,omitempty"`
-	ExpiresAt     *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
-	IsActive      bool                   `protobuf:"varint,4,opt,name=is_active,json=isActive,proto3" json:"is_active,omitempty"`
-	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Code           string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
+	OriginalUrl    string                 `protobuf:"bytes,2,opt,name=original_url,json=originalUrl,proto3" json:"original_url,omitempty"`
+	ExpiresAt      *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	IsActive       bool                   `protobuf:"varint,4,opt,name=is_active,json=isActive,proto3" json:"is_active,omitempty"`
+	CreatedAt      *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	Description    string                 `protobuf:"bytes,6,opt,name=description,proto3" json:"description,omitempty"`
+	LastAccessedAt *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=last_accessed_at,json=lastAccessedAt,proto3" json:"last_accessed_at,omitempty"`
+	MaxClicks      *int32                 `protobuf:"varint,8,opt,name=max_clicks,json=maxClicks,proto3,oneof" json:"max_clicks,omitempty"`
+	ClickAmount    int32                  `protobuf:"varint,9,opt,name=click_amount,json=clickAmount,proto3" json:"click_amount,omitempty"`
+	UpdatedAt      *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *Link) Reset() {
@@ -95,6 +100,41 @@ func (x *Link) GetIsActive() bool {
 func (x *Link) GetCreatedAt() *timestamppb.Timestamp {
 	if x != nil {
 		return x.CreatedAt
+	}
+	return nil
+}
+
+func (x *Link) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *Link) GetLastAccessedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.LastAccessedAt
+	}
+	return nil
+}
+
+func (x *Link) GetMaxClicks() int32 {
+	if x != nil && x.MaxClicks != nil {
+		return *x.MaxClicks
+	}
+	return 0
+}
+
+func (x *Link) GetClickAmount() int32 {
+	if x != nil {
+		return x.ClickAmount
+	}
+	return 0
+}
+
+func (x *Link) GetUpdatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.UpdatedAt
 	}
 	return nil
 }
@@ -304,6 +344,9 @@ type CreateLinkRequest struct {
 	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	OriginalUrl   string                 `protobuf:"bytes,2,opt,name=original_url,json=originalUrl,proto3" json:"original_url,omitempty"`
 	ExpiresAt     *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	Description   string                 `protobuf:"bytes,4,opt,name=description,proto3" json:"description,omitempty"`
+	MaxClicks     *int32                 `protobuf:"varint,5,opt,name=max_clicks,json=maxClicks,proto3,oneof" json:"max_clicks,omitempty"`
+	Code          string                 `protobuf:"bytes,6,opt,name=code,proto3" json:"code,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -359,6 +402,27 @@ func (x *CreateLinkRequest) GetExpiresAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *CreateLinkRequest) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *CreateLinkRequest) GetMaxClicks() int32 {
+	if x != nil && x.MaxClicks != nil {
+		return *x.MaxClicks
+	}
+	return 0
+}
+
+func (x *CreateLinkRequest) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
 type CreateLinkResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Link          *Link                  `protobuf:"bytes,1,opt,name=link,proto3" json:"link,omitempty"`
@@ -403,29 +467,31 @@ func (x *CreateLinkResponse) GetLink() *Link {
 	return nil
 }
 
-type UpdateLinkExpiryRequest struct {
+type UpdateLinkRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	Code          string                 `protobuf:"bytes,2,opt,name=code,proto3" json:"code,omitempty"`
-	ExpiresAt     *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	Description   string                 `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
+	MaxClicks     *int32                 `protobuf:"varint,4,opt,name=max_clicks,json=maxClicks,proto3,oneof" json:"max_clicks,omitempty"`
+	ExpiresAt     *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *UpdateLinkExpiryRequest) Reset() {
-	*x = UpdateLinkExpiryRequest{}
+func (x *UpdateLinkRequest) Reset() {
+	*x = UpdateLinkRequest{}
 	mi := &file_link_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *UpdateLinkExpiryRequest) String() string {
+func (x *UpdateLinkRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*UpdateLinkExpiryRequest) ProtoMessage() {}
+func (*UpdateLinkRequest) ProtoMessage() {}
 
-func (x *UpdateLinkExpiryRequest) ProtoReflect() protoreflect.Message {
+func (x *UpdateLinkRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_link_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -437,53 +503,67 @@ func (x *UpdateLinkExpiryRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use UpdateLinkExpiryRequest.ProtoReflect.Descriptor instead.
-func (*UpdateLinkExpiryRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use UpdateLinkRequest.ProtoReflect.Descriptor instead.
+func (*UpdateLinkRequest) Descriptor() ([]byte, []int) {
 	return file_link_proto_rawDescGZIP(), []int{7}
 }
 
-func (x *UpdateLinkExpiryRequest) GetUserId() string {
+func (x *UpdateLinkRequest) GetUserId() string {
 	if x != nil {
 		return x.UserId
 	}
 	return ""
 }
 
-func (x *UpdateLinkExpiryRequest) GetCode() string {
+func (x *UpdateLinkRequest) GetCode() string {
 	if x != nil {
 		return x.Code
 	}
 	return ""
 }
 
-func (x *UpdateLinkExpiryRequest) GetExpiresAt() *timestamppb.Timestamp {
+func (x *UpdateLinkRequest) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *UpdateLinkRequest) GetMaxClicks() int32 {
+	if x != nil && x.MaxClicks != nil {
+		return *x.MaxClicks
+	}
+	return 0
+}
+
+func (x *UpdateLinkRequest) GetExpiresAt() *timestamppb.Timestamp {
 	if x != nil {
 		return x.ExpiresAt
 	}
 	return nil
 }
 
-type UpdateLinkExpiryResponse struct {
+type UpdateLinkResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Link          *Link                  `protobuf:"bytes,1,opt,name=link,proto3" json:"link,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *UpdateLinkExpiryResponse) Reset() {
-	*x = UpdateLinkExpiryResponse{}
+func (x *UpdateLinkResponse) Reset() {
+	*x = UpdateLinkResponse{}
 	mi := &file_link_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *UpdateLinkExpiryResponse) String() string {
+func (x *UpdateLinkResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*UpdateLinkExpiryResponse) ProtoMessage() {}
+func (*UpdateLinkResponse) ProtoMessage() {}
 
-func (x *UpdateLinkExpiryResponse) ProtoReflect() protoreflect.Message {
+func (x *UpdateLinkResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_link_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -495,12 +575,12 @@ func (x *UpdateLinkExpiryResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use UpdateLinkExpiryResponse.ProtoReflect.Descriptor instead.
-func (*UpdateLinkExpiryResponse) Descriptor() ([]byte, []int) {
+// Deprecated: Use UpdateLinkResponse.ProtoReflect.Descriptor instead.
+func (*UpdateLinkResponse) Descriptor() ([]byte, []int) {
 	return file_link_proto_rawDescGZIP(), []int{8}
 }
 
-func (x *UpdateLinkExpiryResponse) GetLink() *Link {
+func (x *UpdateLinkResponse) GetLink() *Link {
 	if x != nil {
 		return x.Link
 	}
@@ -564,7 +644,7 @@ var File_link_proto protoreflect.FileDescriptor
 const file_link_proto_rawDesc = "" +
 	"\n" +
 	"\n" +
-	"link.proto\x12\tshortener\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1bgoogle/protobuf/empty.proto\"\xd0\x01\n" +
+	"link.proto\x12\tshortener\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1bgoogle/protobuf/empty.proto\"\xc9\x03\n" +
 	"\x04Link\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12!\n" +
 	"\foriginal_url\x18\x02 \x01(\tR\voriginalUrl\x129\n" +
@@ -572,7 +652,16 @@ const file_link_proto_rawDesc = "" +
 	"expires_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\x12\x1b\n" +
 	"\tis_active\x18\x04 \x01(\bR\bisActive\x129\n" +
 	"\n" +
-	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\"Y\n" +
+	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12 \n" +
+	"\vdescription\x18\x06 \x01(\tR\vdescription\x12D\n" +
+	"\x10last_accessed_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\x0elastAccessedAt\x12\"\n" +
+	"\n" +
+	"max_clicks\x18\b \x01(\x05H\x00R\tmaxClicks\x88\x01\x01\x12!\n" +
+	"\fclick_amount\x18\t \x01(\x05R\vclickAmount\x129\n" +
+	"\n" +
+	"updated_at\x18\n" +
+	" \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAtB\r\n" +
+	"\v_max_clicks\"Y\n" +
 	"\x10ListLinksRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x14\n" +
 	"\x05limit\x18\x02 \x01(\x05R\x05limit\x12\x16\n" +
@@ -583,30 +672,40 @@ const file_link_proto_rawDesc = "" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
 	"\x04code\x18\x02 \x01(\tR\x04code\"6\n" +
 	"\x0fGetLinkResponse\x12#\n" +
-	"\x04link\x18\x01 \x01(\v2\x0f.shortener.LinkR\x04link\"\x8a\x01\n" +
+	"\x04link\x18\x01 \x01(\v2\x0f.shortener.LinkR\x04link\"\xf3\x01\n" +
 	"\x11CreateLinkRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12!\n" +
 	"\foriginal_url\x18\x02 \x01(\tR\voriginalUrl\x129\n" +
 	"\n" +
-	"expires_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\"9\n" +
-	"\x12CreateLinkResponse\x12#\n" +
-	"\x04link\x18\x01 \x01(\v2\x0f.shortener.LinkR\x04link\"\x81\x01\n" +
-	"\x17UpdateLinkExpiryRequest\x12\x17\n" +
-	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
-	"\x04code\x18\x02 \x01(\tR\x04code\x129\n" +
+	"expires_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\x12 \n" +
+	"\vdescription\x18\x04 \x01(\tR\vdescription\x12\"\n" +
 	"\n" +
-	"expires_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\"?\n" +
-	"\x18UpdateLinkExpiryResponse\x12#\n" +
+	"max_clicks\x18\x05 \x01(\x05H\x00R\tmaxClicks\x88\x01\x01\x12\x12\n" +
+	"\x04code\x18\x06 \x01(\tR\x04codeB\r\n" +
+	"\v_max_clicks\"9\n" +
+	"\x12CreateLinkResponse\x12#\n" +
+	"\x04link\x18\x01 \x01(\v2\x0f.shortener.LinkR\x04link\"\xd0\x01\n" +
+	"\x11UpdateLinkRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
+	"\x04code\x18\x02 \x01(\tR\x04code\x12 \n" +
+	"\vdescription\x18\x03 \x01(\tR\vdescription\x12\"\n" +
+	"\n" +
+	"max_clicks\x18\x04 \x01(\x05H\x00R\tmaxClicks\x88\x01\x01\x129\n" +
+	"\n" +
+	"expires_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAtB\r\n" +
+	"\v_max_clicks\"9\n" +
+	"\x12UpdateLinkResponse\x12#\n" +
 	"\x04link\x18\x01 \x01(\v2\x0f.shortener.LinkR\x04link\"@\n" +
 	"\x11DeleteLinkRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
-	"\x04code\x18\x02 \x01(\tR\x04code2\x83\x03\n" +
+	"\x04code\x18\x02 \x01(\tR\x04code2\xf1\x02\n" +
 	"\vLinkService\x12F\n" +
 	"\tListLinks\x12\x1b.shortener.ListLinksRequest\x1a\x1c.shortener.ListLinksResponse\x12@\n" +
 	"\aGetLink\x12\x19.shortener.GetLinkRequest\x1a\x1a.shortener.GetLinkResponse\x12I\n" +
 	"\n" +
-	"CreateLink\x12\x1c.shortener.CreateLinkRequest\x1a\x1d.shortener.CreateLinkResponse\x12[\n" +
-	"\x10UpdateLinkExpiry\x12\".shortener.UpdateLinkExpiryRequest\x1a#.shortener.UpdateLinkExpiryResponse\x12B\n" +
+	"CreateLink\x12\x1c.shortener.CreateLinkRequest\x1a\x1d.shortener.CreateLinkResponse\x12I\n" +
+	"\n" +
+	"UpdateLink\x12\x1c.shortener.UpdateLinkRequest\x1a\x1d.shortener.UpdateLinkResponse\x12B\n" +
 	"\n" +
 	"DeleteLink\x12\x1c.shortener.DeleteLinkRequest\x1a\x16.google.protobuf.EmptyB Z\x1eaziz.dev/shortener/internal/pbb\x06proto3"
 
@@ -624,43 +723,45 @@ func file_link_proto_rawDescGZIP() []byte {
 
 var file_link_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
 var file_link_proto_goTypes = []any{
-	(*Link)(nil),                     // 0: shortener.Link
-	(*ListLinksRequest)(nil),         // 1: shortener.ListLinksRequest
-	(*ListLinksResponse)(nil),        // 2: shortener.ListLinksResponse
-	(*GetLinkRequest)(nil),           // 3: shortener.GetLinkRequest
-	(*GetLinkResponse)(nil),          // 4: shortener.GetLinkResponse
-	(*CreateLinkRequest)(nil),        // 5: shortener.CreateLinkRequest
-	(*CreateLinkResponse)(nil),       // 6: shortener.CreateLinkResponse
-	(*UpdateLinkExpiryRequest)(nil),  // 7: shortener.UpdateLinkExpiryRequest
-	(*UpdateLinkExpiryResponse)(nil), // 8: shortener.UpdateLinkExpiryResponse
-	(*DeleteLinkRequest)(nil),        // 9: shortener.DeleteLinkRequest
-	(*timestamppb.Timestamp)(nil),    // 10: google.protobuf.Timestamp
-	(*emptypb.Empty)(nil),            // 11: google.protobuf.Empty
+	(*Link)(nil),                  // 0: shortener.Link
+	(*ListLinksRequest)(nil),      // 1: shortener.ListLinksRequest
+	(*ListLinksResponse)(nil),     // 2: shortener.ListLinksResponse
+	(*GetLinkRequest)(nil),        // 3: shortener.GetLinkRequest
+	(*GetLinkResponse)(nil),       // 4: shortener.GetLinkResponse
+	(*CreateLinkRequest)(nil),     // 5: shortener.CreateLinkRequest
+	(*CreateLinkResponse)(nil),    // 6: shortener.CreateLinkResponse
+	(*UpdateLinkRequest)(nil),     // 7: shortener.UpdateLinkRequest
+	(*UpdateLinkResponse)(nil),    // 8: shortener.UpdateLinkResponse
+	(*DeleteLinkRequest)(nil),     // 9: shortener.DeleteLinkRequest
+	(*timestamppb.Timestamp)(nil), // 10: google.protobuf.Timestamp
+	(*emptypb.Empty)(nil),         // 11: google.protobuf.Empty
 }
 var file_link_proto_depIdxs = []int32{
 	10, // 0: shortener.Link.expires_at:type_name -> google.protobuf.Timestamp
 	10, // 1: shortener.Link.created_at:type_name -> google.protobuf.Timestamp
-	0,  // 2: shortener.ListLinksResponse.links:type_name -> shortener.Link
-	0,  // 3: shortener.GetLinkResponse.link:type_name -> shortener.Link
-	10, // 4: shortener.CreateLinkRequest.expires_at:type_name -> google.protobuf.Timestamp
-	0,  // 5: shortener.CreateLinkResponse.link:type_name -> shortener.Link
-	10, // 6: shortener.UpdateLinkExpiryRequest.expires_at:type_name -> google.protobuf.Timestamp
-	0,  // 7: shortener.UpdateLinkExpiryResponse.link:type_name -> shortener.Link
-	1,  // 8: shortener.LinkService.ListLinks:input_type -> shortener.ListLinksRequest
-	3,  // 9: shortener.LinkService.GetLink:input_type -> shortener.GetLinkRequest
-	5,  // 10: shortener.LinkService.CreateLink:input_type -> shortener.CreateLinkRequest
-	7,  // 11: shortener.LinkService.UpdateLinkExpiry:input_type -> shortener.UpdateLinkExpiryRequest
-	9,  // 12: shortener.LinkService.DeleteLink:input_type -> shortener.DeleteLinkRequest
-	2,  // 13: shortener.LinkService.ListLinks:output_type -> shortener.ListLinksResponse
-	4,  // 14: shortener.LinkService.GetLink:output_type -> shortener.GetLinkResponse
-	6,  // 15: shortener.LinkService.CreateLink:output_type -> shortener.CreateLinkResponse
-	8,  // 16: shortener.LinkService.UpdateLinkExpiry:output_type -> shortener.UpdateLinkExpiryResponse
-	11, // 17: shortener.LinkService.DeleteLink:output_type -> google.protobuf.Empty
-	13, // [13:18] is the sub-list for method output_type
-	8,  // [8:13] is the sub-list for method input_type
-	8,  // [8:8] is the sub-list for extension type_name
-	8,  // [8:8] is the sub-list for extension extendee
-	0,  // [0:8] is the sub-list for field type_name
+	10, // 2: shortener.Link.last_accessed_at:type_name -> google.protobuf.Timestamp
+	10, // 3: shortener.Link.updated_at:type_name -> google.protobuf.Timestamp
+	0,  // 4: shortener.ListLinksResponse.links:type_name -> shortener.Link
+	0,  // 5: shortener.GetLinkResponse.link:type_name -> shortener.Link
+	10, // 6: shortener.CreateLinkRequest.expires_at:type_name -> google.protobuf.Timestamp
+	0,  // 7: shortener.CreateLinkResponse.link:type_name -> shortener.Link
+	10, // 8: shortener.UpdateLinkRequest.expires_at:type_name -> google.protobuf.Timestamp
+	0,  // 9: shortener.UpdateLinkResponse.link:type_name -> shortener.Link
+	1,  // 10: shortener.LinkService.ListLinks:input_type -> shortener.ListLinksRequest
+	3,  // 11: shortener.LinkService.GetLink:input_type -> shortener.GetLinkRequest
+	5,  // 12: shortener.LinkService.CreateLink:input_type -> shortener.CreateLinkRequest
+	7,  // 13: shortener.LinkService.UpdateLink:input_type -> shortener.UpdateLinkRequest
+	9,  // 14: shortener.LinkService.DeleteLink:input_type -> shortener.DeleteLinkRequest
+	2,  // 15: shortener.LinkService.ListLinks:output_type -> shortener.ListLinksResponse
+	4,  // 16: shortener.LinkService.GetLink:output_type -> shortener.GetLinkResponse
+	6,  // 17: shortener.LinkService.CreateLink:output_type -> shortener.CreateLinkResponse
+	8,  // 18: shortener.LinkService.UpdateLink:output_type -> shortener.UpdateLinkResponse
+	11, // 19: shortener.LinkService.DeleteLink:output_type -> google.protobuf.Empty
+	15, // [15:20] is the sub-list for method output_type
+	10, // [10:15] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_link_proto_init() }
@@ -668,6 +769,9 @@ func file_link_proto_init() {
 	if File_link_proto != nil {
 		return
 	}
+	file_link_proto_msgTypes[0].OneofWrappers = []any{}
+	file_link_proto_msgTypes[5].OneofWrappers = []any{}
+	file_link_proto_msgTypes[7].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

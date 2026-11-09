@@ -8,17 +8,13 @@ LIMIT $2 OFFSET $3;
 SELECT * FROM link
 WHERE code = $1 AND user_id = $2 AND is_active;
 
--- name: GetActiveLinkByCode :one
-SELECT original_url FROM link
-WHERE code = $1 AND is_active AND (expires_at IS NULL OR expires_at > now());
-
 -- name: CreateLink :one
-INSERT INTO link (user_id, code, original_url, expires_at)
-VALUES ($1, $2, $3, $4)
+INSERT INTO link (user_id, code, original_url, description, max_clicks, expires_at)
+VALUES ($1, $2, $3, $4, $5, $6)
 RETURNING *;
 
--- name: UpdateLinkExpiry :one
-UPDATE link SET expires_at = $3
+-- name: UpdateLink :one
+UPDATE link SET description = $3, max_clicks = $4, expires_at = $5
 WHERE code = $1 AND user_id = $2 AND is_active
 RETURNING *;
 

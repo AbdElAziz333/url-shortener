@@ -11,11 +11,16 @@ import (
 )
 
 type Link struct {
-	ID          uuid.UUID
-	UserID      uuid.UUID
-	Code        string
-	OriginalUrl string
-	ExpiresAt   *time.Time
-	IsActive    bool
-	CreatedAt   time.Time
+	ID             uuid.UUID
+	UserID         uuid.UUID
+	Code           string
+	OriginalUrl    string
+	ExpiresAt      *time.Time
+	Description    *string
+	LastAccessedAt *time.Time
+	MaxClicks      *int32
+	ClickCount     int32
+	IsActive       bool
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
 }

@@ -13,7 +13,6 @@ import (
 	"aziz.dev/redirect/internal/configloader"
 	"aziz.dev/redirect/internal/postgres"
 	sqlcgen "aziz.dev/redirect/internal/postgres/sqlc"
-	"aziz.dev/redirect/internal/redis"
 	"aziz.dev/redirect/internal/resolve"
 	"aziz.dev/redirect/internal/server"
 	"github.com/sirupsen/logrus"
@@ -49,13 +48,7 @@ func run() error {
 	}
 	defer pgDB.Close()
 
-	rdb, err := redis.NewClient(ctx, &cfg.Redis)
-	if err != nil {
-		return fmt.Errorf("connect redis: %w", err)
-	}
-	defer rdb.Close()
-
-	resolveHandler := resolve.NewHandler(resolve.NewService(sqlcgen.New(pgDB), rdb))
+	resolveHandler := resolve.NewHandler(resolve.NewService(sqlcgen.New(pgDB)))
 	router := server.NewRouter(resolveHandler)
 
 	srv := &http.Server {

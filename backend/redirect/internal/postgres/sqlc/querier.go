@@ -10,6 +10,7 @@ import (
 
 type Querier interface {
 	FindByCode(ctx context.Context, code string) (Link, error)
+	IncrementClickAndResolve(ctx context.Context, code string) (string, error)
 }
 
 var _ Querier = (*Queries)(nil)

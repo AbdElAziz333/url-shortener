@@ -16,7 +16,7 @@ type mockQuerier struct {
 	listFn             func(ctx context.Context, arg sqlcgen.ListLinksByUserParams) ([]sqlcgen.Link, error)
 	getByCodeFn        func(ctx context.Context, arg sqlcgen.GetLinkByCodeParams) (sqlcgen.Link, error)
 	createLinkFn       func(ctx context.Context, arg sqlcgen.CreateLinkParams) (sqlcgen.Link, error)
-	updateExpiryFn     func(ctx context.Context, arg sqlcgen.UpdateLinkExpiryParams) (sqlcgen.Link, error)
+	updateLinkFn     func(ctx context.Context, arg sqlcgen.UpdateLinkParams) (sqlcgen.Link, error)
 	deactivateLinkFn   func(ctx context.Context, arg sqlcgen.DeactivateLinkParams) (int64, error)
 }
 
@@ -41,9 +41,9 @@ func (m *mockQuerier) CreateLink(ctx context.Context, arg sqlcgen.CreateLinkPara
 	return sqlcgen.Link{}, nil
 }
 
-func (m *mockQuerier) UpdateLinkExpiry(ctx context.Context, arg sqlcgen.UpdateLinkExpiryParams) (sqlcgen.Link, error) {
-	if m.updateExpiryFn != nil {
-		return m.updateExpiryFn(ctx, arg)
+func (m *mockQuerier) UpdateLink(ctx context.Context, arg sqlcgen.UpdateLinkParams) (sqlcgen.Link, error) {
+	if m.updateLinkFn != nil {
+		return m.updateLinkFn(ctx, arg)
 	}
 	return sqlcgen.Link{}, nil
 }
@@ -76,7 +76,7 @@ func TestService_Create_InvalidExpiry(t *testing.T) {
 
 	userID := uuid.New()
 	pastExpiry := time.Now().AddDate(0, 0, -1)
-	link, err := s.Create(context.Background(), userID, "http://example.com", &pastExpiry)
+	link, err := s.Create(context.Background(), userID, "", "http://example.com", &pastExpiry, "", nil)
 
 	assert.Nil(t, link)
 	assert.ErrorIs(t, err, ErrInvalidExpiry)

@@ -38,7 +38,7 @@ func NewRouter(userHandler *user.Handler, tokens security.Service, grpcHandler *
 	links.GET("", grpcHandler.ListLinks)
 	links.GET("/:code", grpcHandler.GetLink)
 	links.POST("", grpcHandler.CreateLink)
-	links.PATCH("/:code/expiry", grpcHandler.UpdateExpiry)
+	links.PATCH("/:code", grpcHandler.UpdateLink)
 	links.DELETE("/:code", grpcHandler.DeleteLink)
 
 	return router

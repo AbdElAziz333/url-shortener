@@ -22,15 +22,20 @@ func TestSqlcQueries_Integration(t *testing.T) {
 
 	// Run schema creation with default gen_random_uuid() for id
 	_, err := pool.Exec(ctx, `
-        CREATE TABLE link (
-            id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-            user_id UUID NOT NULL,
-            code TEXT NOT NULL UNIQUE,
-            original_url TEXT NOT NULL,
-            expires_at TIMESTAMPTZ,
-            is_active BOOLEAN NOT NULL DEFAULT TRUE,
-            created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP(0)
-        );
+		CREATE TABLE IF NOT EXISTS link (
+			id UUID NOT NULL PRIMARY KEY DEFAULT gen_random_uuid(),
+			user_id UUID NOT NULL,
+			code VARCHAR(50) NOT NULL UNIQUE CHECK (code ~ '^[a-z0-9_-]{4,50}$'),
+			original_url TEXT NOT NULL,
+			expires_at TIMESTAMPTZ,
+			description TEXT,
+			last_accessed_at TIMESTAMPTZ,
+			max_clicks INT CHECK (max_clicks IS NULL OR max_clicks > 0),
+			click_count INT NOT NULL DEFAULT 0 CHECK (click_count >= 0),
+			is_active BOOLEAN NOT NULL DEFAULT TRUE,
+			created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+		);
     `)
 	require.NoError(t, err)
 
@@ -72,14 +77,9 @@ func TestSqlcQueries_Integration(t *testing.T) {
 	assert.Equal(t, created.ID, sa.ID)
 	assert.Equal(t, code, sa.Code)
 
-	// 4. Test GetActiveLinkByCode
-	ourl, err := queries.GetActiveLinkByCode(ctx, code)
-	require.NoError(t, err)
-	assert.Equal(t, originalUrl, ourl)
-
-	// 5. Test UpdateLinkExpiry
+	// 4. Test UpdateLinkExpiry
 	newExpiry := expiry.AddDate(0, 0, 1)
-	l, err := queries.UpdateLinkExpiry(ctx, sqlcgen.UpdateLinkExpiryParams{
+	l, err := queries.UpdateLink(ctx, sqlcgen.UpdateLinkParams{
 		Code:      code,
 		UserID:    userID,
 		ExpiresAt: &newExpiry,
@@ -88,7 +88,7 @@ func TestSqlcQueries_Integration(t *testing.T) {
 	require.NotNil(t, l.ExpiresAt)
 	assert.Equal(t, newExpiry.Unix(), l.ExpiresAt.Unix())
 
-	// 6. Test DeactivateLink
+	// 5. Test DeactivateLink
 	ra, err := queries.DeactivateLink(ctx, sqlcgen.DeactivateLinkParams{
 		Code:   code,
 		UserID: userID,

@@ -13,15 +13,17 @@ import (
 )
 
 const createLink = `-- name: CreateLink :one
-INSERT INTO link (user_id, code, original_url, expires_at)
-VALUES ($1, $2, $3, $4)
-RETURNING id, user_id, code, original_url, expires_at, is_active, created_at
+INSERT INTO link (user_id, code, original_url, description, max_clicks, expires_at)
+VALUES ($1, $2, $3, $4, $5, $6)
+RETURNING id, user_id, code, original_url, expires_at, description, last_accessed_at, max_clicks, click_count, is_active, created_at, updated_at
 `
 
 type CreateLinkParams struct {
 	UserID      uuid.UUID
 	Code        string
 	OriginalUrl string
+	Description *string
+	MaxClicks   *int32
 	ExpiresAt   *time.Time
 }
 
@@ -30,6 +32,8 @@ func (q *Queries) CreateLink(ctx context.Context, arg CreateLinkParams) (Link, e
 		arg.UserID,
 		arg.Code,
 		arg.OriginalUrl,
+		arg.Description,
+		arg.MaxClicks,
 		arg.ExpiresAt,
 	)
 	var i Link
@@ -39,8 +43,13 @@ func (q *Queries) CreateLink(ctx context.Context, arg CreateLinkParams) (Link, e
 		&i.Code,
 		&i.OriginalUrl,
 		&i.ExpiresAt,
+		&i.Description,
+		&i.LastAccessedAt,
+		&i.MaxClicks,
+		&i.ClickCount,
 		&i.IsActive,
 		&i.CreatedAt,
+		&i.UpdatedAt,
 	)
 	return i, err
 }
@@ -63,20 +72,8 @@ func (q *Queries) DeactivateLink(ctx context.Context, arg DeactivateLinkParams) 
 	return result.RowsAffected(), nil
 }
 
-const getActiveLinkByCode = `-- name: GetActiveLinkByCode :one
-SELECT original_url FROM link
-WHERE code = $1 AND is_active AND (expires_at IS NULL OR expires_at > now())
-`
-
-func (q *Queries) GetActiveLinkByCode(ctx context.Context, code string) (string, error) {
-	row := q.db.QueryRow(ctx, getActiveLinkByCode, code)
-	var original_url string
-	err := row.Scan(&original_url)
-	return original_url, err
-}
-
 const getLinkByCode = `-- name: GetLinkByCode :one
-SELECT id, user_id, code, original_url, expires_at, is_active, created_at FROM link
+SELECT id, user_id, code, original_url, expires_at, description, last_accessed_at, max_clicks, click_count, is_active, created_at, updated_at FROM link
 WHERE code = $1 AND user_id = $2 AND is_active
 `
 
@@ -94,14 +91,42 @@ func (q *Queries) GetLinkByCode(ctx context.Context, arg GetLinkByCodeParams) (L
 		&i.Code,
 		&i.OriginalUrl,
 		&i.ExpiresAt,
+		&i.Description,
+		&i.LastAccessedAt,
+		&i.MaxClicks,
+		&i.ClickCount,
 		&i.IsActive,
 		&i.CreatedAt,
+		&i.UpdatedAt,
 	)
 	return i, err
 }
 
+const incrementClickAndResolve = `-- name: IncrementClickAndResolve :one
+UPDATE link
+SET
+    click_count = click_count + 1,
+    last_accessed_at = CURRENT_TIMESTAMP,
+    is_active = CASE
+        WHEN max_clicks IS NOT NULL AND click_count + 1 >= max_clicks THEN FALSE
+        ELSE is_active
+    END
+WHERE code = $1
+    AND is_active = TRUE
+    AND (expires_at IS NULL OR expires_at > CURRENT_TIMESTAMP)
+    AND (max_clicks IS NULL OR click_count < max_clicks)
+RETURNING original_url
+`
+
+func (q *Queries) IncrementClickAndResolve(ctx context.Context, code string) (string, error) {
+	row := q.db.QueryRow(ctx, incrementClickAndResolve, code)
+	var original_url string
+	err := row.Scan(&original_url)
+	return original_url, err
+}
+
 const listLinksByUser = `-- name: ListLinksByUser :many
-SELECT id, user_id, code, original_url, expires_at, is_active, created_at FROM link
+SELECT id, user_id, code, original_url, expires_at, description, last_accessed_at, max_clicks, click_count, is_active, created_at, updated_at FROM link
 WHERE user_id = $1 AND is_active
 ORDER BY created_at DESC, id
 LIMIT $2 OFFSET $3
@@ -128,8 +153,13 @@ func (q *Queries) ListLinksByUser(ctx context.Context, arg ListLinksByUserParams
 			&i.Code,
 			&i.OriginalUrl,
 			&i.ExpiresAt,
+			&i.Description,
+			&i.LastAccessedAt,
+			&i.MaxClicks,
+			&i.ClickCount,
 			&i.IsActive,
 			&i.CreatedAt,
+			&i.UpdatedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -141,20 +171,28 @@ func (q *Queries) ListLinksByUser(ctx context.Context, arg ListLinksByUserParams
 	return items, nil
 }
 
-const updateLinkExpiry = `-- name: UpdateLinkExpiry :one
-UPDATE link SET expires_at = $3
+const updateLink = `-- name: UpdateLink :one
+UPDATE link SET description = $3, max_clicks = $4, expires_at = $5
 WHERE code = $1 AND user_id = $2 AND is_active
-RETURNING id, user_id, code, original_url, expires_at, is_active, created_at
+RETURNING id, user_id, code, original_url, expires_at, description, last_accessed_at, max_clicks, click_count, is_active, created_at, updated_at
 `
 
-type UpdateLinkExpiryParams struct {
-	Code      string
-	UserID    uuid.UUID
-	ExpiresAt *time.Time
+type UpdateLinkParams struct {
+	Code        string
+	UserID      uuid.UUID
+	Description *string
+	MaxClicks   *int32
+	ExpiresAt   *time.Time
 }
 
-func (q *Queries) UpdateLinkExpiry(ctx context.Context, arg UpdateLinkExpiryParams) (Link, error) {
-	row := q.db.QueryRow(ctx, updateLinkExpiry, arg.Code, arg.UserID, arg.ExpiresAt)
+func (q *Queries) UpdateLink(ctx context.Context, arg UpdateLinkParams) (Link, error) {
+	row := q.db.QueryRow(ctx, updateLink,
+		arg.Code,
+		arg.UserID,
+		arg.Description,
+		arg.MaxClicks,
+		arg.ExpiresAt,
+	)
 	var i Link
 	err := row.Scan(
 		&i.ID,
@@ -162,8 +200,13 @@ func (q *Queries) UpdateLinkExpiry(ctx context.Context, arg UpdateLinkExpiryPara
 		&i.Code,
 		&i.OriginalUrl,
 		&i.ExpiresAt,
+		&i.Description,
+		&i.LastAccessedAt,
+		&i.MaxClicks,
+		&i.ClickCount,
 		&i.IsActive,
 		&i.CreatedAt,
+		&i.UpdatedAt,
 	)
 	return i, err
 }

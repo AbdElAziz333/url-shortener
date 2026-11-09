@@ -20,33 +20,30 @@ func NewHandler(service Service) *Handler {
 
 func (h *Handler) ResolveCode(c *gin.Context) {
 	code := c.Param("code")
-	logrus.WithField("code", code).Info("Received resolve request")
+	log := logrus.WithField("code", code)
+	log.Info("Received resolve request")
 
 	if code == "" {
-		logrus.Warn("Missing code parameter")
-		c.JSON(http.StatusBadRequest, gin.H{
-			"error": "code is required",
-		})
-		
+		log.Warn("Missing code parameter")
+		c.JSON(http.StatusBadRequest, gin.H{"error": "code is required"})
 		return
 	}
 
 	redirect, err := h.service.ResolveCode(c.Request.Context(), code)
-	if err != nil {
-		if errors.Is(err, ErrLinkInactive) {
-			logrus.WithField("code", code).Warn("Link is inactive or expired")
-			c.JSON(http.StatusGone, gin.H{"error": err.Error()})
-			return			
-		}
-		
-		logrus.WithError(err).WithField("code", code).Error("Failed to resolve code")
+	switch {
+	case err == nil:
+		// 302, not 301: browsers must not cache the redirect, or expiry,
+		// click limits and deletion would stop applying.
+		log.WithField("original_url", redirect.OriginalURL).Info("Successfully resolved code, redirecting")
+		c.Redirect(http.StatusFound, redirect.OriginalURL)
+	case errors.Is(err, ErrNotFound):
+		log.Warn("Link not found")
 		c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
-		return
+	case errors.Is(err, ErrLinkInactive):
+		log.Warn("Link is inactive, expired or out of clicks")
+		c.JSON(http.StatusGone, gin.H{"error": err.Error()})
+	default:
+		log.WithError(err).Error("Failed to resolve code")
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
 	}
-
-	logrus.WithFields(logrus.Fields{
-		"code":         code,
-		"original_url": redirect.OriginalURL,
-	}).Info("Successfully resolved code, redirecting")
-	c.Redirect(http.StatusFound, redirect.OriginalURL)
 }

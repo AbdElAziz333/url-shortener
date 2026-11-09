@@ -11,10 +11,10 @@ import (
 type Querier interface {
 	CreateLink(ctx context.Context, arg CreateLinkParams) (Link, error)
 	DeactivateLink(ctx context.Context, arg DeactivateLinkParams) (int64, error)
-	GetActiveLinkByCode(ctx context.Context, code string) (string, error)
 	GetLinkByCode(ctx context.Context, arg GetLinkByCodeParams) (Link, error)
+	IncrementClickAndResolve(ctx context.Context, code string) (string, error)
 	ListLinksByUser(ctx context.Context, arg ListLinksByUserParams) ([]Link, error)
-	UpdateLinkExpiry(ctx context.Context, arg UpdateLinkExpiryParams) (Link, error)
+	UpdateLink(ctx context.Context, arg UpdateLinkParams) (Link, error)
 }
 
 var _ Querier = (*Queries)(nil)

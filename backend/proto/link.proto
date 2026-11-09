@@ -12,6 +12,11 @@ message Link {
   google.protobuf.Timestamp expires_at = 3;
   bool is_active = 4;
   google.protobuf.Timestamp created_at = 5;
+  string description = 6;
+  google.protobuf.Timestamp last_accessed_at = 7;
+  optional int32 max_clicks = 8;
+  int32 click_amount = 9;
+  google.protobuf.Timestamp updated_at = 10;
 }
 
 message ListLinksRequest {
@@ -37,19 +42,24 @@ message CreateLinkRequest {
   string user_id = 1;
   string original_url = 2;
   google.protobuf.Timestamp expires_at = 3;
+  string description = 4;
+  optional int32 max_clicks = 5;
+  string code = 6;
 }
 
 message CreateLinkResponse {
   Link link = 1;
 }
 
-message UpdateLinkExpiryRequest {
+message UpdateLinkRequest {
   string user_id = 1;
   string code = 2;
-  google.protobuf.Timestamp expires_at = 3;
+  string description = 3;
+  optional int32 max_clicks = 4;
+  google.protobuf.Timestamp expires_at = 5;
 }
 
-message UpdateLinkExpiryResponse {
+message UpdateLinkResponse {
   Link link = 1;
 }
 
@@ -62,6 +72,6 @@ service LinkService {
   rpc ListLinks(ListLinksRequest) returns (ListLinksResponse);
   rpc GetLink(GetLinkRequest) returns (GetLinkResponse);
   rpc CreateLink(CreateLinkRequest) returns (CreateLinkResponse);
-  rpc UpdateLinkExpiry(UpdateLinkExpiryRequest) returns (UpdateLinkExpiryResponse);
+  rpc UpdateLink(UpdateLinkRequest) returns (UpdateLinkResponse);
   rpc DeleteLink(DeleteLinkRequest) returns (google.protobuf.Empty);
 }

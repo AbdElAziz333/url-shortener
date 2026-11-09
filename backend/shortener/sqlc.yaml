@@ -25,3 +25,15 @@ sql:
             go_type:
               type: "time.Time"
               pointer: true
+
+          # Nullable columns as plain Go pointers instead of pgtype.Text / pgtype.Int4.
+          # Column overrides are used because they don't depend on how sqlc names the type.
+          - column: "link.description"
+            go_type:
+              type: "string"
+              pointer: true
+
+          - column: "link.max_clicks"
+            go_type:
+              type: "int32"
+              pointer: true

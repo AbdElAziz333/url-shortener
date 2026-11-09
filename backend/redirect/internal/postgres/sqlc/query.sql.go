@@ -10,7 +10,7 @@ import (
 )
 
 const findByCode = `-- name: FindByCode :one
-SELECT id, user_id, code, original_url, expires_at, is_active, created_at FROM link
+SELECT id, user_id, code, original_url, expires_at, description, last_accessed_at, max_clicks, click_count, is_active, created_at, updated_at FROM link
 WHERE code = $1 AND is_active = true
 LIMIT 1
 `
@@ -24,8 +24,36 @@ func (q *Queries) FindByCode(ctx context.Context, code string) (Link, error) {
 		&i.Code,
 		&i.OriginalUrl,
 		&i.ExpiresAt,
+		&i.Description,
+		&i.LastAccessedAt,
+		&i.MaxClicks,
+		&i.ClickCount,
 		&i.IsActive,
 		&i.CreatedAt,
+		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const incrementClickAndResolve = `-- name: IncrementClickAndResolve :one
+UPDATE link
+SET
+    click_count = click_count + 1,
+    last_accessed_at = CURRENT_TIMESTAMP,
+    is_active = CASE
+        WHEN max_clicks IS NOT NULL AND click_count + 1 >= max_clicks THEN FALSE
+        ELSE is_active
+    END
+WHERE code = $1
+    AND is_active = TRUE
+    AND (expires_at IS NULL OR expires_at > CURRENT_TIMESTAMP)
+    AND (max_clicks IS NULL OR click_count < max_clicks)
+RETURNING original_url
+`
+
+func (q *Queries) IncrementClickAndResolve(ctx context.Context, code string) (string, error) {
+	row := q.db.QueryRow(ctx, incrementClickAndResolve, code)
+	var original_url string
+	err := row.Scan(&original_url)
+	return original_url, err
 }
