@@ -1,19 +1,10 @@
 package config
 
+import pkgconfig "aziz.dev/pkg/config"
+
 type AppConfig struct {
-	Service  ServiceConfig
-	Postgres PostgresConfig
-}
+	Service  pkgconfig.Service
+	Postgres pkgconfig.Postgres
 
-type ServiceConfig struct {
-	Name     string
-	Port     string
-	GRPCPort string
-}
-
-type PostgresConfig struct {
-	Host     string
-	User     string
-	Password string
-	DBName   string
+	GRPCPort string `env:"GRPC_PORT,required,notEmpty"`
 }

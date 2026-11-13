@@ -1,5 +1,6 @@
 -- name: FindByCode :one
-SELECT * FROM link
+SELECT code, original_url, expires_at, max_clicks, click_count, is_active
+FROM link
 WHERE code = $1 AND is_active = true
 LIMIT 1;
 

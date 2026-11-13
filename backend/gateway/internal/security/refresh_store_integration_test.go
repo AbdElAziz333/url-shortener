@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"aziz.dev/gateway/internal/testutil"
+	"aziz.dev/pkg/testutil/redistest"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -17,7 +17,7 @@ func TestRedisRefreshStore_Integration(t *testing.T) {
 	}
 
 	ctx := context.Background()
-	rdb := testutil.NewRedisContainer(t, ctx)
+	rdb := redistest.New(t, ctx)
 	store := NewRefreshStore(rdb)
 
 	jti := uuid.NewString()

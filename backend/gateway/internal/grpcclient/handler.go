@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"aziz.dev/gateway/internal/middleware"
-	linkpb "aziz.dev/gateway/internal/pb/link"
+	linkpb "aziz.dev/pkg/gen/link"
 	"github.com/gin-gonic/gin"
 	"github.com/sirupsen/logrus"
 	"google.golang.org/grpc/codes"

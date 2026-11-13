@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 
-	linkpb "aziz.dev/gateway/internal/pb/link"
+	linkpb "aziz.dev/pkg/gen/link"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )

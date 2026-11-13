@@ -34,8 +34,8 @@ func (m *mockRefreshStore) Consume(ctx context.Context, jti string) (uuid.UUID, 
 
 func TestJWTService_TokenLifecycle(t *testing.T) {
 	ctx := context.Background()
-	cfg := &config.JWTConfig{
-		Secret:        []byte("super-secret-key-that-is-at-least-thirty-two-bytes-long"),
+	cfg := &config.JWT{
+		Secret:        "super-secret-key-that-is-at-least-thirty-two-bytes-long",
 		AccessExpiry:  15 * time.Minute,
 		RefreshExpiry: 24 * time.Hour,
 	}
@@ -75,8 +75,8 @@ func TestJWTService_TokenLifecycle(t *testing.T) {
 }
 
 func TestJWTService_ValidationErrors(t *testing.T) {
-	cfg := &config.JWTConfig{
-		Secret:        []byte("super-secret-key-that-is-at-least-thirty-two-bytes-long"),
+	cfg := &config.JWT{
+		Secret:        "super-secret-key-that-is-at-least-thirty-two-bytes-long",
 		AccessExpiry:  15 * time.Minute,
 		RefreshExpiry: 24 * time.Hour,
 	}

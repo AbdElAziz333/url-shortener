@@ -3,20 +3,22 @@ package postgres
 import (
 	"context"
 	"fmt"
+	"net"
 	"net/url"
 
-	"aziz.dev/shortener/internal/config"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/sirupsen/logrus"
+
+	"aziz.dev/pkg/config"
 )
 
-func NewClient(ctx context.Context, cfg *config.PostgresConfig) (*pgxpool.Pool, error) {
+func New(ctx context.Context, cfg config.Postgres) (*pgxpool.Pool, error) {
 	dsn := url.URL{
 		Scheme:   "postgres",
 		User:     url.UserPassword(cfg.User, cfg.Password),
-		Host:     cfg.Host + ":5432",
+		Host:     net.JoinHostPort(cfg.Host, cfg.Port),
 		Path:     cfg.DBName,
-		RawQuery: "sslmode=disable",
+		RawQuery: "sslmode=" + cfg.SSLMode,
 	}
 
 	logrus.WithFields(logrus.Fields{
@@ -28,7 +30,6 @@ func NewClient(ctx context.Context, cfg *config.PostgresConfig) (*pgxpool.Pool, 
 	if err != nil {
 		return nil, fmt.Errorf("create pool: %w", err)
 	}
-
 	if err := db.Ping(ctx); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("ping: %w", err)

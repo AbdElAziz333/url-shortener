@@ -7,7 +7,7 @@ import (
 	"net"
 	"time"
 
-	"aziz.dev/shortener/internal/pb"
+	pb "aziz.dev/pkg/gen/link"
 	"github.com/google/uuid"
 	"github.com/sirupsen/logrus"
 	"google.golang.org/grpc"
@@ -22,6 +22,8 @@ const (
 	maxLimit     = 100
 )
 
+const grpcStopTimeout = 10 * time.Second
+
 type grpcServer struct {
 	pb.UnimplementedLinkServiceServer
 	service Service
@@ -31,7 +33,10 @@ func NewGRPCServer(service Service) pb.LinkServiceServer {
 	return &grpcServer{service: service}
 }
 
-func StartGRPC(service Service, port string) error {
+// ServeGRPC serves the link service on :port until ctx is cancelled or the
+// server fails. On cancellation it drains in-flight RPCs, falling back to a
+// hard stop after grpcStopTimeout so a stuck stream can't block shutdown.
+func ServeGRPC(ctx context.Context, service Service, port string) error {
 	lis, err := net.Listen("tcp", ":"+port)
 	if err != nil {
 		return fmt.Errorf("listen on port %s: %w", port, err)
@@ -40,8 +45,31 @@ func StartGRPC(service Service, port string) error {
 	srv := grpc.NewServer()
 	pb.RegisterLinkServiceServer(srv, NewGRPCServer(service))
 
+	serveErr := make(chan error, 1) // buffered so the goroutine never leaks
+	go func() { serveErr <- srv.Serve(lis) }()
+
 	logrus.WithField("port", port).Info("gRPC server listening")
-	return srv.Serve(lis)
+
+	select {
+	case err := <-serveErr:
+		return err // failed on its own
+	case <-ctx.Done():
+		logrus.Info("shutting down gRPC server")
+	}
+
+	stopped := make(chan struct{})
+	go func() {
+		srv.GracefulStop()
+		close(stopped)
+	}()
+
+	select {
+	case <-stopped:
+	case <-time.After(grpcStopTimeout):
+		logrus.Warn("gRPC graceful stop timed out, forcing stop")
+		srv.Stop()
+	}
+	return nil
 }
 
 func (s *grpcServer) ListLinks(ctx context.Context, req *pb.ListLinksRequest) (*pb.ListLinksResponse, error) {

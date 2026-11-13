@@ -1,7 +1,7 @@
 syntax = "proto3";
 
 package shortener;
-option go_package = "aziz.dev/shortener/internal/pb";
+option go_package = "aziz.dev/pkg/gen/link;pb";
 
 import "google/protobuf/timestamp.proto";
 import "google/protobuf/empty.proto";

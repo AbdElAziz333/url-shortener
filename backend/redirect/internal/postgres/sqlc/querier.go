@@ -9,7 +9,7 @@ import (
 )
 
 type Querier interface {
-	FindByCode(ctx context.Context, code string) (Link, error)
+	FindByCode(ctx context.Context, code string) (FindByCodeRow, error)
 	IncrementClickAndResolve(ctx context.Context, code string) (string, error)
 }
 

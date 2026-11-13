@@ -1,14 +1,13 @@
 services:
   gateway:
-    image: abdelaziz333/url-gateway:0.0.6
+    image: abdelaziz333/url-gateway:0.0.7
     ports:
       - "${GATEWAY_PORT}:${GATEWAY_PORT}"
     build:
-      context: ./backend/gateway
-      dockerfile: ../Dockerfile
+      context: ./backend
+      dockerfile: Dockerfile
       args:
-        APP_NAME: gateway
-        APP_PORT: ${GATEWAY_PORT}
+        SERVICE: gateway
     restart: unless-stopped
     networks:
       - url-shortener-net
@@ -37,16 +36,15 @@ services:
       - app
   
   shortener:
-    image: abdelaziz333/url-shortener:0.0.6
+    image: abdelaziz333/url-shortener:0.0.7
     ports:
       - "${SHORTENER_PORT}:${SHORTENER_PORT}"
       - "50051:50051"
     build:
-      context: ./backend/shortener
-      dockerfile: ../Dockerfile
+      context: ./backend
+      dockerfile: Dockerfile
       args:
-        APP_NAME: shortener
-        APP_PORT: ${SHORTENER_PORT}
+        SERVICE: shortener
     restart: unless-stopped
     networks:
       - url-shortener-net
@@ -67,16 +65,15 @@ services:
       - app
 
   redirect:
-    image: abdelaziz333/url-redirect:0.0.6
+    image: abdelaziz333/url-redirect:0.0.7
     ports:
       - "${REDIRECT_PORT}:${REDIRECT_PORT}"
       - "50052:50052"
     build:
-      context: ./backend/redirect
-      dockerfile: ../Dockerfile
+      context: ./backend
+      dockerfile: Dockerfile
       args:
-        APP_NAME: redirect
-        APP_PORT: ${REDIRECT_PORT}
+        SERVICE: redirect
     restart: unless-stopped
     networks:
       - url-shortener-net
@@ -100,7 +97,7 @@ services:
       - app
   
   frontend:
-    image: abdelaziz333/url-frontend:0.0.1
+    image: abdelaziz333/url-frontend:0.0.2
     ports:
       - "5173:80"
     build:

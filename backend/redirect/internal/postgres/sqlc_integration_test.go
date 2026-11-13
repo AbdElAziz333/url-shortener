@@ -6,61 +6,66 @@ import (
 	"time"
 
 	sqlcgen "aziz.dev/redirect/internal/postgres/sqlc"
-	"aziz.dev/redirect/internal/testutil"
+	"aziz.dev/pkg/testutil/pgtest"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-func TestSqlcQueries_FindByCode(t *testing.T) {
+func TestSqlcQueries_Redirect(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping integration test in short mode")
 	}
 
 	ctx := context.Background()
-	dbPool := testutil.NewPostgres(t, ctx)
-	defer dbPool.Close()
-	
-	_, err := dbPool.Exec(ctx, `
-		CREATE TABLE IF NOT EXISTS link (
-			id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-			user_id UUID,
-			code VARCHAR(255) UNIQUE NOT NULL,
-			original_url TEXT NOT NULL,
-			expires_at TIMESTAMP NOT NULL,
-			is_active BOOLEAN NOT NULL DEFAULT TRUE,
-			created_at TIMESTAMP NOT NULL DEFAULT NOW()
-		);
-	`)
-	require.NoError(t, err)
+	pool := pgtest.New(t, ctx)
+	pgtest.ApplyMigrations(t, ctx, pool, "../../../migrations/shortener")
+	q := sqlcgen.New(pool)
 
-	queries := sqlcgen.New(dbPool)
+	insert := func(code string, expires *time.Time, maxClicks *int32, active bool) {
+		t.Helper()
+		_, err := pool.Exec(ctx, `
+			INSERT INTO link (user_id, code, original_url, expires_at, max_clicks, is_active)
+			VALUES (gen_random_uuid(), $1, $2, $3, $4, $5)`,
+			code, "https://example.com/"+code, expires, maxClicks, active)
+		require.NoError(t, err)
+	}
 
-	// Insert test data
-	expiry := time.Now().Add(48 * time.Hour)
-	_, err = dbPool.Exec(ctx, `
-		INSERT INTO link (code, original_url, expires_at, is_active)
-		VALUES ($1, $2, $3, $4)
-	`, "testcode", "https://sqlc-test.com", expiry, true)
-	require.NoError(t, err)
+	future := time.Now().Add(48 * time.Hour)
+	past := time.Now().Add(-time.Hour)
+	one := int32(1)
 
-	t.Run("Successfully finds active code", func(t *testing.T) {
-		link, err := queries.FindByCode(ctx, "testcode")
-		assert.NoError(t, err)
-		assert.Equal(t, "testcode", link.Code)
-		assert.Equal(t, "https://sqlc-test.com", link.OriginalUrl)
-		assert.True(t, link.IsActive)
+	insert("activelink", &future, nil, true)
+	insert("inactivelink", &future, nil, false)
+	insert("expiredlink", &past, nil, true)
+	insert("onceonly", nil, &one, true)
+
+	t.Run("FindByCode returns active link", func(t *testing.T) {
+		link, err := q.FindByCode(ctx, "activelink")
+		require.NoError(t, err)
+		assert.Equal(t, "activelink", link.Code)
 	})
 
-	t.Run("Does not return inactive or non-existent code", func(t *testing.T) {
-		// Insert inactive link
-		_, err = dbPool.Exec(ctx, `
-			INSERT INTO link (code, original_url, expires_at, is_active)
-			VALUES ($1, $2, $3, $4)
-		`, "inactivecode", "https://inactive.com", expiry, false)
-		require.NoError(t, err)
-
-		// Try to find inactive code via FindByCode (which filters by is_active = true)
-		_, err = queries.FindByCode(ctx, "inactivecode")
+	t.Run("FindByCode ignores inactive link", func(t *testing.T) {
+		_, err := q.FindByCode(ctx, "inactivelink")
 		assert.Error(t, err)
+	})
+
+	t.Run("Increment resolves active link", func(t *testing.T) {
+		url, err := q.IncrementClickAndResolve(ctx, "activelink")
+		require.NoError(t, err)
+		assert.Equal(t, "https://example.com/activelink", url)
+	})
+
+	t.Run("Increment rejects expired link", func(t *testing.T) {
+		_, err := q.IncrementClickAndResolve(ctx, "expiredlink")
+		assert.Error(t, err)
+	})
+
+	t.Run("Link deactivates after reaching max_clicks", func(t *testing.T) {
+		_, err := q.IncrementClickAndResolve(ctx, "onceonly")
+		require.NoError(t, err) // the last allowed click still resolves
+
+		_, err = q.IncrementClickAndResolve(ctx, "onceonly")
+		assert.Error(t, err) // the next one is rejected
 	})
 }

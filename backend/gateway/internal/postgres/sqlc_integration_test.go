@@ -5,19 +5,18 @@ import (
 	"testing"
 
 	sqlcgen "aziz.dev/gateway/internal/postgres/sqlc"
-	"aziz.dev/gateway/internal/testutil"
+	"aziz.dev/pkg/testutil/pgtest"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 func TestSqlcQueries_Integration(t *testing.T) {
 	if testing.Short() {
-		t.Skip("skipping integration test")
+		t.Skip("skipping integration test in short mode")
 	}
 
 	ctx := context.Background()
-	pool := testutil.NewPostgres(t, ctx)
-
+	pool := pgtest.New(t, ctx)
 	// Run bare minimum schema creation for users table
 	_, err := pool.Exec(ctx, `
 		CREATE TABLE users (

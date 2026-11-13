@@ -46,18 +46,23 @@ type TokenPair struct {
 }
 
 type service struct {
-	config *config.JWTConfig
+	config *config.JWT
 	store  RefreshStore
+	secret []byte
 }
 
-func NewService(cfg *config.JWTConfig, store RefreshStore) (Service, error) {
+func NewService(cfg *config.JWT, store RefreshStore) (Service, error) {
 	if len(cfg.Secret) < minSecretLen {
 		return nil, fmt.Errorf("jwt secret must be at least %d bytes", minSecretLen)
 	}
 	if cfg.RefreshExpiry <= cfg.AccessExpiry {
 		return nil, errors.New("refresh expiry must be greater than access expiry")
 	}
-	return &service{config: cfg, store: store}, nil
+	return &service{
+		config: cfg,
+		store:  store,
+		secret: []byte(cfg.Secret),
+	}, nil
 }
 
 func (s *service) NewTokenPair(ctx context.Context, userID uuid.UUID) (*TokenPair, error) {
@@ -127,7 +132,7 @@ func (s *service) sign(userID uuid.UUID, typ tokenType, ttl time.Duration) (stri
 		},
 	}
 
-	token, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(s.config.Secret)
+	token, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(s.secret)
 	return token, jti, err
 }
 
@@ -135,7 +140,7 @@ func (s *service) sign(userID uuid.UUID, typ tokenType, ttl time.Duration) (stri
 func (s *service) parse(token string, want tokenType) (*Claims, uuid.UUID, error) {
 	claims := &Claims{}
 	_, err := jwt.ParseWithClaims(token, claims,
-		func(*jwt.Token) (any, error) { return s.config.Secret, nil },
+		func(*jwt.Token) (any, error) { return s.secret, nil },
 		jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}),
 		jwt.WithIssuer(issuer),
 		jwt.WithExpirationRequired(),

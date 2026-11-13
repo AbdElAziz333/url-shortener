@@ -7,30 +7,35 @@ package sqlcgen
 
 import (
 	"context"
+	"time"
 )
 
 const findByCode = `-- name: FindByCode :one
-SELECT id, user_id, code, original_url, expires_at, description, last_accessed_at, max_clicks, click_count, is_active, created_at, updated_at FROM link
+SELECT code, original_url, expires_at, max_clicks, click_count, is_active
+FROM link
 WHERE code = $1 AND is_active = true
 LIMIT 1
 `
 
-func (q *Queries) FindByCode(ctx context.Context, code string) (Link, error) {
+type FindByCodeRow struct {
+	Code        string
+	OriginalUrl string
+	ExpiresAt   *time.Time
+	MaxClicks   *int32
+	ClickCount  int32
+	IsActive    bool
+}
+
+func (q *Queries) FindByCode(ctx context.Context, code string) (FindByCodeRow, error) {
 	row := q.db.QueryRow(ctx, findByCode, code)
-	var i Link
+	var i FindByCodeRow
 	err := row.Scan(
-		&i.ID,
-		&i.UserID,
 		&i.Code,
 		&i.OriginalUrl,
 		&i.ExpiresAt,
-		&i.Description,
-		&i.LastAccessedAt,
 		&i.MaxClicks,
 		&i.ClickCount,
 		&i.IsActive,
-		&i.CreatedAt,
-		&i.UpdatedAt,
 	)
 	return i, err
 }

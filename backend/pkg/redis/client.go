@@ -7,17 +7,17 @@ import (
 	"github.com/redis/go-redis/v9"
 	"github.com/sirupsen/logrus"
 
-	"aziz.dev/gateway/internal/config"
+	"aziz.dev/pkg/config"
 )
 
-func NewClient(ctx context.Context, cfg *config.RedisConfig) (*redis.Client, error) {
+func New(ctx context.Context, cfg config.Redis) (*redis.Client, error) {
 	logrus.WithField("addr", cfg.Addr).Info("connecting to redis")
-	
+
 	client := redis.NewClient(&redis.Options{
-		Addr: cfg.Addr,
+		Addr:     cfg.Addr,
+		Username: cfg.User, // the gateway version ignored this
 		Password: cfg.Password,
 	})
-	
 	if err := client.Ping(ctx).Err(); err != nil {
 		_ = client.Close()
 		return nil, fmt.Errorf("ping: %w", err)

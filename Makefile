@@ -3,14 +3,19 @@ ifneq (,$(wildcard .env))
 	export
 endif
 
-.PHONY: generate_proto \
+.PHONY: build_gateway build_shortener build_redirect \
 		run_gateway run_shortener run_redirect \
 		run_gateway_unit_tests run_shortener_unit_tests run_redirect_unit_tests run_all_unit_tests \
 		run_gateway_integration_tests run_shortener_integration_tests run_redirect_integration_tests run_all_integration_tests \
 		run_gateway_performance_tests run_shortener_performance_tests run_redirect_performance_tests run_all_performance_tests \
+		run_npm
+		generate_proto \
 		migrate_gateway migrate_shortener run_all_migrations \
-		docker_build_gateway docker_build_shortener docker_build_redirect build_each_separately \
-		docker_push_gateway docker_push_shortener docker_push_redirect docker_push_all
+		docker_build_gateway docker_build_shortener docker_build_redirect docker_build_frontend docker_build_backend docker_build_all \
+		docker_push_gateway docker_push_shortener docker_push_redirect docker_push_frontend docker_push_all \
+		docker_run_gateway docker_run_shortener docker_run_redirect docker_run_frontend \
+		docker_run_apps docker_run_dbs docker_run_all \
+		docker_down_apps docker_down_dbs docker_down_all 
 
 # Go Build
 
@@ -70,13 +75,16 @@ run_npm:
 # Protobuf
 
 generate_proto:
-	cd backend/shortener && mkdir -p internal/pb && protoc --proto_path=../proto --go_out=internal/pb --go_opt=paths=source_relative --go-grpc_out=internal/pb --go-grpc_opt=paths=source_relative ../proto/link.proto
-	cd backend/gateway && mkdir -p internal/pb/link && protoc --proto_path=../proto --go_out=internal/pb/link --go_opt=paths=source_relative --go_opt=Mlink.proto=aziz.dev/gateway/internal/pb/link --go-grpc_out=internal/pb/link --go-grpc_opt=paths=source_relative --go-grpc_opt=Mlink.proto=aziz.dev/gateway/internal/pb/link ../proto/link.proto
+	mkdir -p backend/pkg/gen/link
+	protoc --proto_path=backend/proto \
+		--go_out=backend/pkg/gen/link --go_opt=paths=source_relative \
+		--go-grpc_out=backend/pkg/gen/link --go-grpc_opt=paths=source_relative \
+		backend/proto/link.proto
 
 # SQL Migrations
 
 migrate_gateway:
-	migrate -database postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@localhost:5432/gateway?sslmode=disable -path backend/gateway/migrations up
+	migrate -database postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@localhost:5432/gateway?sslmode=disable -path backend/migrations/gateway up
 migrate_shortener:
 	migrate -database postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@localhost:5432/shortener?sslmode=disable -path backend/migrations/shortener up
 run_all_migrations: migrate_gateway migrate_shortener
@@ -100,16 +108,25 @@ docker_build_all: docker_build_gateway docker_build_shortener docker_build_redir
 # Docker Push
 
 docker_push_gateway:
-	docker push abdelaziz333/url-gateway:0.0.6
+	docker push abdelaziz333/url-gateway:0.0.7
 docker_push_shortener:
-	docker push abdelaziz333/url-shortener:0.0.6
+	docker push abdelaziz333/url-shortener:0.0.7
 docker_push_redirect:
-	docker push abdelaziz333/url-redirect:0.0.6
+	docker push abdelaziz333/url-redirect:0.0.7
 docker_push_frontend: 
-	docker push abdelaziz333/url-frontend:0.0.1
+	docker push abdelaziz333/url-frontend:0.0.2
 docker_push_all: docker_push_gateway docker_push_shortener docker_push_redirect docker_push_frontend
 
 # Docker Run
+
+docker_run_gateway:
+	docker compose -f docker-compose.yaml up gateway
+docker_run_shortener:
+	docker compose -f docker-compose.yaml up shortener
+docker_run_redirect:
+	docker compose -f docker-compose.yaml up redirect
+docker_run_frontend:
+	docker compose -f docker-compose.yaml up frontend
 
 docker_run_apps:
 	docker compose -f docker-compose.yaml --profile app up

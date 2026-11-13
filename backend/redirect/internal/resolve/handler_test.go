@@ -63,18 +63,6 @@ func TestHandler_ResolveCode(f *testing.T) {
 
 		r.ServeHTTP(w, c.Request)
 
-		// error:
-		/*
-		time="2026-11-06T09:23:17+02:00" level=error msg="Failed to resolve code" code=missing error="link not found"
---- FAIL: TestHandler_ResolveCode (0.00s)
-    --- FAIL: TestHandler_ResolveCode/Bad_Request_-_Missing_Code (0.00s)
-        handler_test.go:63: 
-                Error Trace:    /home/aziz/workspace/projects/url-shortener/backend/redirect/internal/resolve/handler_test.go:63
-                Error:          Not equal: 
-                                expected: 400
-                                actual  : 404
-                Test:           TestHandler_ResolveCode/Bad_Request_-_Missing_Code
-		*/
 		assert.Equal(t, http.StatusBadRequest, w.Code)
 		assert.Contains(t, w.Body.String(), "code is required")
 		svc.AssertNotCalled(t, "ResolveCode")

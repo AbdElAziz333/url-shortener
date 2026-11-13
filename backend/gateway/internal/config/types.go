@@ -1,34 +1,22 @@
 package config
 
-import "time"
+import (
+	"time"
+
+	pkgconfig "aziz.dev/pkg/config"
+)
 
 type AppConfig struct {
-	Service ServiceConfig
-	Postgres PostgresConfig
-	Redis RedisConfig
-	JWT JWTConfig
+	Service  pkgconfig.Service
+	Postgres pkgconfig.Postgres
+	Redis    pkgconfig.Redis
+	JWT      JWT
+
+	ShortenerServiceURL string `env:"SHORTENER_SERVICE_URL,required,notEmpty"`
 }
 
-type ServiceConfig struct {
-	Name string
-	Port string
-	ShortenerServiceURL string
-}
-
-type PostgresConfig struct {
-	Host string
-	User string
-	Password string
-	DBName string
-}
-
-type RedisConfig struct {
-	Addr string
-	Password string
-}
-
-type JWTConfig struct {
-	Secret []byte
-	AccessExpiry time.Duration
-	RefreshExpiry time.Duration
+type JWT struct {
+	Secret        string        `env:"JWT_SECRET,required,notEmpty"`
+	AccessExpiry  time.Duration `env:"JWT_ACCESS_EXPIRY,required"`
+	RefreshExpiry time.Duration `env:"JWT_REFRESH_EXPIRY,required"`
 }

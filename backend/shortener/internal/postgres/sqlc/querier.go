@@ -12,7 +12,6 @@ type Querier interface {
 	CreateLink(ctx context.Context, arg CreateLinkParams) (Link, error)
 	DeactivateLink(ctx context.Context, arg DeactivateLinkParams) (int64, error)
 	GetLinkByCode(ctx context.Context, arg GetLinkByCodeParams) (Link, error)
-	IncrementClickAndResolve(ctx context.Context, code string) (string, error)
 	ListLinksByUser(ctx context.Context, arg ListLinksByUserParams) ([]Link, error)
 	UpdateLink(ctx context.Context, arg UpdateLinkParams) (Link, error)
 }

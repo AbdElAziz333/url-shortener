@@ -6,7 +6,7 @@ import (
 	"time"
 
 	sqlcgen "aziz.dev/shortener/internal/postgres/sqlc"
-	"aziz.dev/shortener/internal/testutil"
+	"aziz.dev/pkg/testutil/pgtest"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -14,11 +14,11 @@ import (
 
 func TestSqlcQueries_Integration(t *testing.T) {
 	if testing.Short() {
-		t.Skip("skipping integration test")
+		t.Skip("skipping integration test in short mode")
 	}
 
 	ctx := context.Background()
-	pool := testutil.NewPostgres(t, ctx)
+	pool := pgtest.New(t, ctx)
 
 	// Run schema creation with default gen_random_uuid() for id
 	_, err := pool.Exec(ctx, `
@@ -41,7 +41,7 @@ func TestSqlcQueries_Integration(t *testing.T) {
 
 	queries := sqlcgen.New(pool)
 	userID := uuid.New()
-	code := "sampleCode"
+	code := "sample-code"
 	originalUrl := "http://example.com"
 	expiry := time.Now().AddDate(0, 0, 1).UTC().Truncate(time.Microsecond)
 
