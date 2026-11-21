@@ -44,7 +44,10 @@ func run(ctx context.Context, cfg *appconfig.AppConfig) error {
 	}
 	defer grpcClients.Close()
 
-	userHandler := user.NewHandler(user.NewService(sqlcgen.New(pgDB), jwtService))
+	userHandler := user.NewHandler(
+		user.NewService(sqlcgen.New(pgDB), jwtService),
+		grpcClients, // satisfies user.GuestLinkMerger
+	)
 	grpcHandler := grpcclient.NewHandler(grpcClients)
 	router := server.NewRouter(userHandler, jwtService, grpcHandler)
 

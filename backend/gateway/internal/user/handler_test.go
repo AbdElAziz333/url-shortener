@@ -20,8 +20,8 @@ import (
 // mockQuerierForHandler implements sqlcgen.Querier for handler tests.
 type mockQuerierForHandler struct {
 	sqlcgen.Querier
-	createUserFunc  func(ctx context.Context, arg sqlcgen.CreateUserParams) error
-	findByIDFunc    func(ctx context.Context, id uuid.UUID) (sqlcgen.FindByIDRow, error)
+	createUserFunc func(ctx context.Context, arg sqlcgen.CreateUserParams) error
+	findByIDFunc   func(ctx context.Context, id uuid.UUID) (sqlcgen.FindByIDRow, error)
 }
 
 func (m *mockQuerierForHandler) CreateUser(ctx context.Context, arg sqlcgen.CreateUserParams) error {
@@ -43,6 +43,17 @@ type mockJWTServiceForHandler struct {
 	security.Service
 }
 
+type mockGuestLinkManager struct {
+	mergeFn func(ctx context.Context, userID, guestID uuid.UUID) (int32, error)
+}
+
+func (m *mockGuestLinkManager) MergeGuestLinks(ctx context.Context, userID, guestID uuid.UUID) (int32, error) {
+	if m.mergeFn != nil {
+		return m.mergeFn(ctx, userID, guestID)
+	}
+	return 0, nil
+}
+
 func TestUserHandler_Signup(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
@@ -52,8 +63,9 @@ func TestUserHandler_Signup(t *testing.T) {
 				return nil
 			},
 		}
+		mg := &mockGuestLinkManager{}
 		svc := NewService(mq, &mockJWTServiceForHandler{})
-		h := NewHandler(svc)
+		h := NewHandler(svc, mg)
 
 		r := gin.New()
 		r.POST("/signup", h.Signup)
@@ -72,7 +84,9 @@ func TestUserHandler_Signup(t *testing.T) {
 
 	t.Run("invalid request body returns 400", func(t *testing.T) {
 		svc := NewService(&mockQuerierForHandler{}, &mockJWTServiceForHandler{})
-		h := NewHandler(svc)
+		mg := &mockGuestLinkManager{}
+
+		h := NewHandler(svc, mg)
 
 		r := gin.New()
 		r.POST("/signup", h.Signup)
@@ -105,7 +119,8 @@ func TestUserHandler_Me(t *testing.T) {
 			},
 		}
 		svc := NewService(mq, &mockJWTServiceForHandler{})
-		h := NewHandler(svc)
+		mg := &mockGuestLinkManager{}
+		h := NewHandler(svc, mg)
 
 		r := gin.New()
 		// Simulate middleware setting the userID in context

@@ -5,15 +5,12 @@ import { Rate, Trend } from 'k6/metrics';
 const errorRate = new Rate('errors');
 const redirectDuration = new Trend('redirect_duration', true);
 
-const BASE_URL = 'http://localhost:8080';
+const GATEWAY_URL = __ENV.GATEWAY_URL || 'http://localhost:8080';
+const REDIRECT_URL = __ENV.REDIRECT_URL || 'http://localhost:8082';
 const TEST_USER = { email: 'perf-redirect@test.com', password: 'PerfTest123!' };
 
-// ── Tune these for fair REST vs gRPC comparison ─────────────────────────────
-// Target requests per second (not VUs). Same rate = same load regardless of
-// how fast each transport completes an iteration.
 const WARMUP_RPS = 50;
 const PEAK_RPS = 200;
-// ─────────────────────────────────────────────────────────────────────────────
 
 export const options = {
   scenarios: {
@@ -40,13 +37,13 @@ export const options = {
 
 export function setup() {
   http.post(
-    `${BASE_URL}/gateway/auth/register`,
+    `${GATEWAY_URL}/auth/signup`,
     JSON.stringify(TEST_USER),
     { headers: { 'Content-Type': 'application/json' } }
   );
 
   const loginRes = http.post(
-    `${BASE_URL}/gateway/auth/login`,
+    `${GATEWAY_URL}/auth/login`,
     JSON.stringify(TEST_USER),
     { headers: { 'Content-Type': 'application/json' } }
   );
@@ -58,8 +55,8 @@ export function setup() {
   }
 
   const createRes = http.post(
-    `${BASE_URL}/shortener/api/links`,
-    JSON.stringify({ original_url: 'https://example.com' }),
+    `${GATEWAY_URL}/shortener/api/links`,
+    JSON.stringify({ originalUrl: 'https://example.com' }),
     {
       headers: {
         Authorization: `Bearer ${token}`,
@@ -85,7 +82,7 @@ export default function (data) {
   }
 
   const start = Date.now();
-  const res = http.get(`${BASE_URL}/redirect/${data.code}`, { redirects: 0 });
+  const res = http.get(`${REDIRECT_URL}/${data.code}`, { redirects: 0 });
   redirectDuration.add(Date.now() - start);
 
   const ok = check(res, {

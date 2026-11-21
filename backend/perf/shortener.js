@@ -6,15 +6,11 @@ const errorRate = new Rate('errors');
 const createDuration = new Trend('create_link_duration', true);
 const listDuration = new Trend('list_links_duration', true);
 
-const BASE_URL = 'http://localhost:8080';
+const BASE_URL = __ENV.GATEWAY_URL || 'http://localhost:8080';
 const TEST_USER = { email: 'perf-shortener@test.com', password: 'PerfTest123!' };
 
-// ── Tune these for fair REST vs gRPC comparison ─────────────────────────────
-// Rate = iterations/s. Each iteration = 1 create + 1 list (2 HTTP requests).
-// Peak ~90 iter/s ≈ 180 HTTP req/s, matching the old 30-VU sustained load.
 const WARMUP_ITER_PER_S = 30;
 const PEAK_ITER_PER_S = 90;
-// ─────────────────────────────────────────────────────────────────────────────
 
 export const options = {
   scenarios: {
@@ -42,13 +38,13 @@ export const options = {
 
 export function setup() {
   http.post(
-    `${BASE_URL}/gateway/auth/register`,
+    `${BASE_URL}/auth/signup`,
     JSON.stringify(TEST_USER),
     { headers: { 'Content-Type': 'application/json' } }
   );
 
   const loginRes = http.post(
-    `${BASE_URL}/gateway/auth/login`,
+    `${BASE_URL}/auth/login`,
     JSON.stringify(TEST_USER),
     { headers: { 'Content-Type': 'application/json' } }
   );
@@ -92,16 +88,16 @@ export default function (data) {
   const createStart = Date.now();
   const createRes = http.post(
     `${BASE_URL}/shortener/api/links`,
-    JSON.stringify({ original_url: randomURL }),
+    JSON.stringify({ originalUrl: randomURL }),
     authHeaders
   );
   createDuration.add(Date.now() - createStart);
 
   check(createRes, {
-    'create link status 200': (r) => r.status === 200,
+    'create link status 201': (r) => r.status === 201,
     'create link has data': (r) => r.json('data') !== null,
   });
-  errorRate.add(createRes.status !== 200);
+  errorRate.add(createRes.status !== 201);
 
   const listStart = Date.now();
   const listRes = http.get(`${BASE_URL}/shortener/api/links`, authHeaders);

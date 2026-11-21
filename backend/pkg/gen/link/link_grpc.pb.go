@@ -20,11 +20,12 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	LinkService_ListLinks_FullMethodName  = "/shortener.LinkService/ListLinks"
-	LinkService_GetLink_FullMethodName    = "/shortener.LinkService/GetLink"
-	LinkService_CreateLink_FullMethodName = "/shortener.LinkService/CreateLink"
-	LinkService_UpdateLink_FullMethodName = "/shortener.LinkService/UpdateLink"
-	LinkService_DeleteLink_FullMethodName = "/shortener.LinkService/DeleteLink"
+	LinkService_ListLinks_FullMethodName       = "/shortener.LinkService/ListLinks"
+	LinkService_GetLink_FullMethodName         = "/shortener.LinkService/GetLink"
+	LinkService_CreateLink_FullMethodName      = "/shortener.LinkService/CreateLink"
+	LinkService_UpdateLink_FullMethodName      = "/shortener.LinkService/UpdateLink"
+	LinkService_DeleteLink_FullMethodName      = "/shortener.LinkService/DeleteLink"
+	LinkService_MergeGuestLinks_FullMethodName = "/shortener.LinkService/MergeGuestLinks"
 )
 
 // LinkServiceClient is the client API for LinkService service.
@@ -36,6 +37,7 @@ type LinkServiceClient interface {
 	CreateLink(ctx context.Context, in *CreateLinkRequest, opts ...grpc.CallOption) (*CreateLinkResponse, error)
 	UpdateLink(ctx context.Context, in *UpdateLinkRequest, opts ...grpc.CallOption) (*UpdateLinkResponse, error)
 	DeleteLink(ctx context.Context, in *DeleteLinkRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	MergeGuestLinks(ctx context.Context, in *MergeGuestLinksRequest, opts ...grpc.CallOption) (*MergeGuestLinksResponse, error)
 }
 
 type linkServiceClient struct {
@@ -96,6 +98,16 @@ func (c *linkServiceClient) DeleteLink(ctx context.Context, in *DeleteLinkReques
 	return out, nil
 }
 
+func (c *linkServiceClient) MergeGuestLinks(ctx context.Context, in *MergeGuestLinksRequest, opts ...grpc.CallOption) (*MergeGuestLinksResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MergeGuestLinksResponse)
+	err := c.cc.Invoke(ctx, LinkService_MergeGuestLinks_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // LinkServiceServer is the server API for LinkService service.
 // All implementations must embed UnimplementedLinkServiceServer
 // for forward compatibility.
@@ -105,6 +117,7 @@ type LinkServiceServer interface {
 	CreateLink(context.Context, *CreateLinkRequest) (*CreateLinkResponse, error)
 	UpdateLink(context.Context, *UpdateLinkRequest) (*UpdateLinkResponse, error)
 	DeleteLink(context.Context, *DeleteLinkRequest) (*emptypb.Empty, error)
+	MergeGuestLinks(context.Context, *MergeGuestLinksRequest) (*MergeGuestLinksResponse, error)
 	mustEmbedUnimplementedLinkServiceServer()
 }
 
@@ -129,6 +142,9 @@ func (UnimplementedLinkServiceServer) UpdateLink(context.Context, *UpdateLinkReq
 }
 func (UnimplementedLinkServiceServer) DeleteLink(context.Context, *DeleteLinkRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteLink not implemented")
+}
+func (UnimplementedLinkServiceServer) MergeGuestLinks(context.Context, *MergeGuestLinksRequest) (*MergeGuestLinksResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method MergeGuestLinks not implemented")
 }
 func (UnimplementedLinkServiceServer) mustEmbedUnimplementedLinkServiceServer() {}
 func (UnimplementedLinkServiceServer) testEmbeddedByValue()                     {}
@@ -241,6 +257,24 @@ func _LinkService_DeleteLink_Handler(srv interface{}, ctx context.Context, dec f
 	return interceptor(ctx, in, info, handler)
 }
 
+func _LinkService_MergeGuestLinks_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MergeGuestLinksRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(LinkServiceServer).MergeGuestLinks(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: LinkService_MergeGuestLinks_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(LinkServiceServer).MergeGuestLinks(ctx, req.(*MergeGuestLinksRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // LinkService_ServiceDesc is the grpc.ServiceDesc for LinkService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -267,6 +301,10 @@ var LinkService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "DeleteLink",
 			Handler:    _LinkService_DeleteLink_Handler,
+		},
+		{
+			MethodName: "MergeGuestLinks",
+			Handler:    _LinkService_MergeGuestLinks_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

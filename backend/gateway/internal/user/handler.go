@@ -1,12 +1,14 @@
 package user
 
 import (
+	"context"
 	"errors"
 	"net/http"
 
 	"aziz.dev/gateway/internal/middleware"
 	"aziz.dev/gateway/internal/security"
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 	"github.com/sirupsen/logrus"
 )
 
@@ -16,12 +18,18 @@ const (
 	cookieDomain      = "localhost"
 )
 
-type Handler struct {
-	service Service
+// GuestLinkMerger is implemented by grpcclient.Clients.
+type GuestLinkMerger interface {
+	MergeGuestLinks(ctx context.Context, userID, guestID uuid.UUID) (int32, error)
 }
 
-func NewHandler(service Service) *Handler {
-	return &Handler{service: service}
+type Handler struct {
+	service Service
+	merger  GuestLinkMerger
+}
+
+func NewHandler(service Service, merger GuestLinkMerger) *Handler {
+	return &Handler{service: service, merger: merger}
 }
 
 func (h *Handler) Me(c *gin.Context) {
@@ -62,12 +70,13 @@ func (h *Handler) Login(c *gin.Context) {
 		return
 	}
 
-	tokens, err := h.service.Login(c.Request.Context(), &req)
+	tokens, userID, err := h.service.Login(c.Request.Context(), &req)
 	if err != nil {
 		respondError(c, err)
 		return
 	}
 
+	h.mergeGuestLinks(c, userID)
 	writeTokens(c, tokens)
 }
 
@@ -101,6 +110,24 @@ func (h *Handler) Logout(c *gin.Context) {
 
 	setRefreshCookie(c, "", -1)
 	c.Status(http.StatusOK)
+}
+
+// mergeGuestLinks claims the guest's links for the user who just logged in.
+// A failure never blocks login; the cookie stays so the next login retries.
+func (h *Handler) mergeGuestLinks(c *gin.Context, userID uuid.UUID) {
+	guestID, ok := middleware.GuestIDFromCookie(c)
+	if !ok {
+		return
+	}
+
+	n, err := h.merger.MergeGuestLinks(c.Request.Context(), userID, guestID)
+	if err != nil {
+		logrus.WithError(err).WithField("user_id", userID).Error("merge guest links failed")
+		return
+	}
+
+	logrus.WithFields(logrus.Fields{"user_id": userID, "links": n}).Info("merged guest links")
+	middleware.ClearGuestCookie(c)
 }
 
 func writeTokens(c *gin.Context, tokens *security.TokenPair) {

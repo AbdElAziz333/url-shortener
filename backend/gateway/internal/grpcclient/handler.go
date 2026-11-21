@@ -49,18 +49,24 @@ func NewHandler(clients *Clients) *Handler {
 }
 
 func (h *Handler) ListLinks(c *gin.Context) {
-	userID, ok := requireUserID(c)
+	actor, ok := requireActor(c)
 	if !ok {
 		return
 	}
+	if !actor.HasOwner() { // brand-new visitor: nothing to list
+		c.JSON(http.StatusOK, gin.H{"data": []linkResponse{}})
+		return
+	}
+	userID, guestID := ownerIDs(actor)
 
 	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "20"))
 	offset, _ := strconv.Atoi(c.DefaultQuery("offset", "0"))
 
 	resp, err := h.clients.Link.ListLinks(c.Request.Context(), &linkpb.ListLinksRequest{
-		UserId: userID,
-		Limit:  int32(limit),
-		Offset: int32(offset),
+		UserId:  userID,
+		GuestId: guestID,
+		Limit:   int32(limit),
+		Offset:  int32(offset),
 	})
 	if err != nil {
 		writeGRPCError(c, err)
@@ -71,14 +77,20 @@ func (h *Handler) ListLinks(c *gin.Context) {
 }
 
 func (h *Handler) GetLink(c *gin.Context) {
-	userID, ok := requireUserID(c)
+	actor, ok := requireActor(c)
 	if !ok {
 		return
 	}
+	if !actor.HasOwner() {
+		c.JSON(http.StatusNotFound, gin.H{"error": "link not found"})
+		return
+	}
+	userID, guestID := ownerIDs(actor)
 
 	resp, err := h.clients.Link.GetLink(c.Request.Context(), &linkpb.GetLinkRequest{
-		UserId: userID,
-		Code:   c.Param("code"),
+		UserId:  userID,
+		GuestId: guestID,
+		Code:    c.Param("code"),
 	})
 	if err != nil {
 		writeGRPCError(c, err)
@@ -89,8 +101,7 @@ func (h *Handler) GetLink(c *gin.Context) {
 }
 
 func (h *Handler) CreateLink(c *gin.Context) {
-	userID, ok := requireUserID(c)
-	if !ok {
+	if _, ok := requireActor(c); !ok {
 		return
 	}
 
@@ -106,8 +117,13 @@ func (h *Handler) CreateLink(c *gin.Context) {
 		return
 	}
 
+	// Validation passed: only now give a first-time visitor a guest cookie.
+	actor := middleware.EnsureGuest(c) // no-op for users and returning guests
+	userID, guestID := ownerIDs(actor)
+
 	resp, err := h.clients.Link.CreateLink(c.Request.Context(), &linkpb.CreateLinkRequest{
 		UserId:      userID,
+		GuestId:     guestID,
 		Code:        body.Code,
 		OriginalUrl: body.OriginalURL,
 		Description: body.Description,
@@ -125,10 +141,15 @@ func (h *Handler) CreateLink(c *gin.Context) {
 // UpdateLink replaces description, maxClicks and expiresAt. A field that is
 // empty/null/omitted is cleared, so clients should send all three.
 func (h *Handler) UpdateLink(c *gin.Context) {
-	userID, ok := requireUserID(c)
+	actor, ok := requireActor(c)
 	if !ok {
 		return
 	}
+	if !actor.HasOwner() {
+		c.JSON(http.StatusNotFound, gin.H{"error": "link not found"})
+		return
+	}
+	userID, guestID := ownerIDs(actor)
 
 	var body struct {
 		Description string     `json:"description"`
@@ -142,6 +163,7 @@ func (h *Handler) UpdateLink(c *gin.Context) {
 
 	resp, err := h.clients.Link.UpdateLink(c.Request.Context(), &linkpb.UpdateLinkRequest{
 		UserId:      userID,
+		GuestId:     guestID,
 		Code:        c.Param("code"),
 		Description: body.Description,
 		MaxClicks:   body.MaxClicks,
@@ -156,14 +178,20 @@ func (h *Handler) UpdateLink(c *gin.Context) {
 }
 
 func (h *Handler) DeleteLink(c *gin.Context) {
-	userID, ok := requireUserID(c)
+	actor, ok := requireActor(c)
 	if !ok {
 		return
 	}
+	if !actor.HasOwner() {
+		c.JSON(http.StatusNotFound, gin.H{"error": "link not found"})
+		return
+	}
+	userID, guestID := ownerIDs(actor)
 
 	_, err := h.clients.Link.DeleteLink(c.Request.Context(), &linkpb.DeleteLinkRequest{
-		UserId: userID,
-		Code:   c.Param("code"),
+		UserId:  userID,
+		GuestId: guestID,
+		Code:    c.Param("code"),
 	})
 	if err != nil {
 		writeGRPCError(c, err)
@@ -173,15 +201,22 @@ func (h *Handler) DeleteLink(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
-// requireUserID returns the authenticated user's ID as a string for the gRPC
-// request. It writes a 401 and returns false if the middleware didn't set one.
-func requireUserID(c *gin.Context) (string, bool) {
-	id, ok := middleware.UserID(c)
+// ownerIDs returns the gRPC owner fields: exactly one is non-empty.
+// Callers must check actor.HasOwner() first.
+func ownerIDs(a middleware.Actor) (userID, guestID string) {
+	if a.IsUser() {
+		return a.UserID.String(), ""
+	}
+	return "", a.GuestID.String()
+}
+
+// requireActor writes a 401 if ResolveActor didn't run.
+func requireActor(c *gin.Context) (middleware.Actor, bool) {
+	a, ok := middleware.GetActor(c)
 	if !ok {
 		c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
-		return "", false
 	}
-	return id.String(), true
+	return a, ok
 }
 
 // writeGRPCError translates a gRPC error into an HTTP response. Server-side

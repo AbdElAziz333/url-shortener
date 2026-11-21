@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { getCurrentUser, hasStoredToken, login as loginService, logout as logoutService } from "../services/authService";
+import { SESSION_EXPIRED_EVENT } from "../services/api";
 import type { User, LoginRequest } from "../types/authTypes";
 
 interface AuthContextType {
@@ -16,7 +17,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const [user, setUser] = useState<User | null>(null)
     const [loading, setLoading] = useState(true)
 
-    // Restore session on initial mount, only if there's a token to restore from
+    // Restore session on initial mount, only if there's a token to restore from.
+    // No token means the visitor is a guest, which is a valid state.
     useEffect(() => {
         if (!hasStoredToken()) {
             setLoading(false)
@@ -27,6 +29,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             .then(setUser)
             .catch(() => setUser(null))
             .finally(() => setLoading(false))
+    }, [])
+
+    // The API layer couldn't refresh the session: drop to guest.
+    useEffect(() => {
+        const onExpired = () => setUser(null)
+        window.addEventListener(SESSION_EXPIRED_EVENT, onExpired)
+        return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired)
     }, [])
 
     const login = useCallback(async (credentials: LoginRequest) => {

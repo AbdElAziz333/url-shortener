@@ -1,6 +1,6 @@
 services:
   gateway:
-    image: abdelaziz333/url-gateway:0.0.7
+    image: abdelaziz333/url-gateway:0.0.8
     ports:
       - "${GATEWAY_PORT}:${GATEWAY_PORT}"
     build:
@@ -36,7 +36,7 @@ services:
       - app
   
   shortener:
-    image: abdelaziz333/url-shortener:0.0.7
+    image: abdelaziz333/url-shortener:0.0.8
     ports:
       - "${SHORTENER_PORT}:${SHORTENER_PORT}"
       - "50051:50051"
@@ -65,7 +65,7 @@ services:
       - app
 
   redirect:
-    image: abdelaziz333/url-redirect:0.0.7
+    image: abdelaziz333/url-redirect:0.0.8
     ports:
       - "${REDIRECT_PORT}:${REDIRECT_PORT}"
       - "50052:50052"
@@ -97,7 +97,7 @@ services:
       - app
   
   frontend:
-    image: abdelaziz333/url-frontend:0.0.2
+    image: abdelaziz333/url-frontend:0.0.3
     ports:
       - "5173:80"
     build:

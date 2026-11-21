@@ -35,6 +35,7 @@ type Link struct {
 	MaxClicks      *int32                 `protobuf:"varint,8,opt,name=max_clicks,json=maxClicks,proto3,oneof" json:"max_clicks,omitempty"`
 	ClickAmount    int32                  `protobuf:"varint,9,opt,name=click_amount,json=clickAmount,proto3" json:"click_amount,omitempty"`
 	UpdatedAt      *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	GuestId        string                 `protobuf:"bytes,11,opt,name=guest_id,json=guestId,proto3" json:"guest_id,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -139,11 +140,19 @@ func (x *Link) GetUpdatedAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *Link) GetGuestId() string {
+	if x != nil {
+		return x.GuestId
+	}
+	return ""
+}
+
 type ListLinksRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	Limit         int32                  `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`
 	Offset        int32                  `protobuf:"varint,3,opt,name=offset,proto3" json:"offset,omitempty"`
+	GuestId       string                 `protobuf:"bytes,4,opt,name=guest_id,json=guestId,proto3" json:"guest_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -199,6 +208,13 @@ func (x *ListLinksRequest) GetOffset() int32 {
 	return 0
 }
 
+func (x *ListLinksRequest) GetGuestId() string {
+	if x != nil {
+		return x.GuestId
+	}
+	return ""
+}
+
 type ListLinksResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Links         []*Link                `protobuf:"bytes,1,rep,name=links,proto3" json:"links,omitempty"`
@@ -247,6 +263,7 @@ type GetLinkRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	Code          string                 `protobuf:"bytes,2,opt,name=code,proto3" json:"code,omitempty"`
+	GuestId       string                 `protobuf:"bytes,3,opt,name=guest_id,json=guestId,proto3" json:"guest_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -291,6 +308,13 @@ func (x *GetLinkRequest) GetUserId() string {
 func (x *GetLinkRequest) GetCode() string {
 	if x != nil {
 		return x.Code
+	}
+	return ""
+}
+
+func (x *GetLinkRequest) GetGuestId() string {
+	if x != nil {
+		return x.GuestId
 	}
 	return ""
 }
@@ -347,6 +371,7 @@ type CreateLinkRequest struct {
 	Description   string                 `protobuf:"bytes,4,opt,name=description,proto3" json:"description,omitempty"`
 	MaxClicks     *int32                 `protobuf:"varint,5,opt,name=max_clicks,json=maxClicks,proto3,oneof" json:"max_clicks,omitempty"`
 	Code          string                 `protobuf:"bytes,6,opt,name=code,proto3" json:"code,omitempty"`
+	GuestId       string                 `protobuf:"bytes,7,opt,name=guest_id,json=guestId,proto3" json:"guest_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -423,6 +448,13 @@ func (x *CreateLinkRequest) GetCode() string {
 	return ""
 }
 
+func (x *CreateLinkRequest) GetGuestId() string {
+	if x != nil {
+		return x.GuestId
+	}
+	return ""
+}
+
 type CreateLinkResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Link          *Link                  `protobuf:"bytes,1,opt,name=link,proto3" json:"link,omitempty"`
@@ -474,6 +506,7 @@ type UpdateLinkRequest struct {
 	Description   string                 `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
 	MaxClicks     *int32                 `protobuf:"varint,4,opt,name=max_clicks,json=maxClicks,proto3,oneof" json:"max_clicks,omitempty"`
 	ExpiresAt     *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	GuestId       string                 `protobuf:"bytes,6,opt,name=guest_id,json=guestId,proto3" json:"guest_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -543,6 +576,13 @@ func (x *UpdateLinkRequest) GetExpiresAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *UpdateLinkRequest) GetGuestId() string {
+	if x != nil {
+		return x.GuestId
+	}
+	return ""
+}
+
 type UpdateLinkResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Link          *Link                  `protobuf:"bytes,1,opt,name=link,proto3" json:"link,omitempty"`
@@ -591,6 +631,7 @@ type DeleteLinkRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	Code          string                 `protobuf:"bytes,2,opt,name=code,proto3" json:"code,omitempty"`
+	GuestId       string                 `protobuf:"bytes,3,opt,name=guest_id,json=guestId,proto3" json:"guest_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -639,12 +680,115 @@ func (x *DeleteLinkRequest) GetCode() string {
 	return ""
 }
 
+func (x *DeleteLinkRequest) GetGuestId() string {
+	if x != nil {
+		return x.GuestId
+	}
+	return ""
+}
+
+type MergeGuestLinksRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	GuestId       string                 `protobuf:"bytes,2,opt,name=guest_id,json=guestId,proto3" json:"guest_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MergeGuestLinksRequest) Reset() {
+	*x = MergeGuestLinksRequest{}
+	mi := &file_link_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MergeGuestLinksRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MergeGuestLinksRequest) ProtoMessage() {}
+
+func (x *MergeGuestLinksRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_link_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MergeGuestLinksRequest.ProtoReflect.Descriptor instead.
+func (*MergeGuestLinksRequest) Descriptor() ([]byte, []int) {
+	return file_link_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *MergeGuestLinksRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *MergeGuestLinksRequest) GetGuestId() string {
+	if x != nil {
+		return x.GuestId
+	}
+	return ""
+}
+
+type MergeGuestLinksResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Merged        int32                  `protobuf:"varint,1,opt,name=merged,proto3" json:"merged,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MergeGuestLinksResponse) Reset() {
+	*x = MergeGuestLinksResponse{}
+	mi := &file_link_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MergeGuestLinksResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MergeGuestLinksResponse) ProtoMessage() {}
+
+func (x *MergeGuestLinksResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_link_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MergeGuestLinksResponse.ProtoReflect.Descriptor instead.
+func (*MergeGuestLinksResponse) Descriptor() ([]byte, []int) {
+	return file_link_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *MergeGuestLinksResponse) GetMerged() int32 {
+	if x != nil {
+		return x.Merged
+	}
+	return 0
+}
+
 var File_link_proto protoreflect.FileDescriptor
 
 const file_link_proto_rawDesc = "" +
 	"\n" +
 	"\n" +
-	"link.proto\x12\tshortener\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1bgoogle/protobuf/empty.proto\"\xc9\x03\n" +
+	"link.proto\x12\tshortener\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1bgoogle/protobuf/empty.proto\"\xe4\x03\n" +
 	"\x04Link\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12!\n" +
 	"\foriginal_url\x18\x02 \x01(\tR\voriginalUrl\x129\n" +
@@ -660,19 +804,22 @@ const file_link_proto_rawDesc = "" +
 	"\fclick_amount\x18\t \x01(\x05R\vclickAmount\x129\n" +
 	"\n" +
 	"updated_at\x18\n" +
-	" \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAtB\r\n" +
-	"\v_max_clicks\"Y\n" +
+	" \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12\x19\n" +
+	"\bguest_id\x18\v \x01(\tR\aguestIdB\r\n" +
+	"\v_max_clicks\"t\n" +
 	"\x10ListLinksRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x14\n" +
 	"\x05limit\x18\x02 \x01(\x05R\x05limit\x12\x16\n" +
-	"\x06offset\x18\x03 \x01(\x05R\x06offset\":\n" +
+	"\x06offset\x18\x03 \x01(\x05R\x06offset\x12\x19\n" +
+	"\bguest_id\x18\x04 \x01(\tR\aguestId\":\n" +
 	"\x11ListLinksResponse\x12%\n" +
-	"\x05links\x18\x01 \x03(\v2\x0f.shortener.LinkR\x05links\"=\n" +
+	"\x05links\x18\x01 \x03(\v2\x0f.shortener.LinkR\x05links\"X\n" +
 	"\x0eGetLinkRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
-	"\x04code\x18\x02 \x01(\tR\x04code\"6\n" +
+	"\x04code\x18\x02 \x01(\tR\x04code\x12\x19\n" +
+	"\bguest_id\x18\x03 \x01(\tR\aguestId\"6\n" +
 	"\x0fGetLinkResponse\x12#\n" +
-	"\x04link\x18\x01 \x01(\v2\x0f.shortener.LinkR\x04link\"\xf3\x01\n" +
+	"\x04link\x18\x01 \x01(\v2\x0f.shortener.LinkR\x04link\"\x8e\x02\n" +
 	"\x11CreateLinkRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12!\n" +
 	"\foriginal_url\x18\x02 \x01(\tR\voriginalUrl\x129\n" +
@@ -681,10 +828,11 @@ const file_link_proto_rawDesc = "" +
 	"\vdescription\x18\x04 \x01(\tR\vdescription\x12\"\n" +
 	"\n" +
 	"max_clicks\x18\x05 \x01(\x05H\x00R\tmaxClicks\x88\x01\x01\x12\x12\n" +
-	"\x04code\x18\x06 \x01(\tR\x04codeB\r\n" +
+	"\x04code\x18\x06 \x01(\tR\x04code\x12\x19\n" +
+	"\bguest_id\x18\a \x01(\tR\aguestIdB\r\n" +
 	"\v_max_clicks\"9\n" +
 	"\x12CreateLinkResponse\x12#\n" +
-	"\x04link\x18\x01 \x01(\v2\x0f.shortener.LinkR\x04link\"\xd0\x01\n" +
+	"\x04link\x18\x01 \x01(\v2\x0f.shortener.LinkR\x04link\"\xeb\x01\n" +
 	"\x11UpdateLinkRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
 	"\x04code\x18\x02 \x01(\tR\x04code\x12 \n" +
@@ -692,13 +840,20 @@ const file_link_proto_rawDesc = "" +
 	"\n" +
 	"max_clicks\x18\x04 \x01(\x05H\x00R\tmaxClicks\x88\x01\x01\x129\n" +
 	"\n" +
-	"expires_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAtB\r\n" +
+	"expires_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\x12\x19\n" +
+	"\bguest_id\x18\x06 \x01(\tR\aguestIdB\r\n" +
 	"\v_max_clicks\"9\n" +
 	"\x12UpdateLinkResponse\x12#\n" +
-	"\x04link\x18\x01 \x01(\v2\x0f.shortener.LinkR\x04link\"@\n" +
+	"\x04link\x18\x01 \x01(\v2\x0f.shortener.LinkR\x04link\"[\n" +
 	"\x11DeleteLinkRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
-	"\x04code\x18\x02 \x01(\tR\x04code2\xf1\x02\n" +
+	"\x04code\x18\x02 \x01(\tR\x04code\x12\x19\n" +
+	"\bguest_id\x18\x03 \x01(\tR\aguestId\"L\n" +
+	"\x16MergeGuestLinksRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x19\n" +
+	"\bguest_id\x18\x02 \x01(\tR\aguestId\"1\n" +
+	"\x17MergeGuestLinksResponse\x12\x16\n" +
+	"\x06merged\x18\x01 \x01(\x05R\x06merged2\xcb\x03\n" +
 	"\vLinkService\x12F\n" +
 	"\tListLinks\x12\x1b.shortener.ListLinksRequest\x1a\x1c.shortener.ListLinksResponse\x12@\n" +
 	"\aGetLink\x12\x19.shortener.GetLinkRequest\x1a\x1a.shortener.GetLinkResponse\x12I\n" +
@@ -707,7 +862,8 @@ const file_link_proto_rawDesc = "" +
 	"\n" +
 	"UpdateLink\x12\x1c.shortener.UpdateLinkRequest\x1a\x1d.shortener.UpdateLinkResponse\x12B\n" +
 	"\n" +
-	"DeleteLink\x12\x1c.shortener.DeleteLinkRequest\x1a\x16.google.protobuf.EmptyB\x1aZ\x18aziz.dev/pkg/gen/link;pbb\x06proto3"
+	"DeleteLink\x12\x1c.shortener.DeleteLinkRequest\x1a\x16.google.protobuf.Empty\x12X\n" +
+	"\x0fMergeGuestLinks\x12!.shortener.MergeGuestLinksRequest\x1a\".shortener.MergeGuestLinksResponseB\x1aZ\x18aziz.dev/pkg/gen/link;pbb\x06proto3"
 
 var (
 	file_link_proto_rawDescOnce sync.Once
@@ -721,44 +877,48 @@ func file_link_proto_rawDescGZIP() []byte {
 	return file_link_proto_rawDescData
 }
 
-var file_link_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_link_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
 var file_link_proto_goTypes = []any{
-	(*Link)(nil),                  // 0: shortener.Link
-	(*ListLinksRequest)(nil),      // 1: shortener.ListLinksRequest
-	(*ListLinksResponse)(nil),     // 2: shortener.ListLinksResponse
-	(*GetLinkRequest)(nil),        // 3: shortener.GetLinkRequest
-	(*GetLinkResponse)(nil),       // 4: shortener.GetLinkResponse
-	(*CreateLinkRequest)(nil),     // 5: shortener.CreateLinkRequest
-	(*CreateLinkResponse)(nil),    // 6: shortener.CreateLinkResponse
-	(*UpdateLinkRequest)(nil),     // 7: shortener.UpdateLinkRequest
-	(*UpdateLinkResponse)(nil),    // 8: shortener.UpdateLinkResponse
-	(*DeleteLinkRequest)(nil),     // 9: shortener.DeleteLinkRequest
-	(*timestamppb.Timestamp)(nil), // 10: google.protobuf.Timestamp
-	(*emptypb.Empty)(nil),         // 11: google.protobuf.Empty
+	(*Link)(nil),                    // 0: shortener.Link
+	(*ListLinksRequest)(nil),        // 1: shortener.ListLinksRequest
+	(*ListLinksResponse)(nil),       // 2: shortener.ListLinksResponse
+	(*GetLinkRequest)(nil),          // 3: shortener.GetLinkRequest
+	(*GetLinkResponse)(nil),         // 4: shortener.GetLinkResponse
+	(*CreateLinkRequest)(nil),       // 5: shortener.CreateLinkRequest
+	(*CreateLinkResponse)(nil),      // 6: shortener.CreateLinkResponse
+	(*UpdateLinkRequest)(nil),       // 7: shortener.UpdateLinkRequest
+	(*UpdateLinkResponse)(nil),      // 8: shortener.UpdateLinkResponse
+	(*DeleteLinkRequest)(nil),       // 9: shortener.DeleteLinkRequest
+	(*MergeGuestLinksRequest)(nil),  // 10: shortener.MergeGuestLinksRequest
+	(*MergeGuestLinksResponse)(nil), // 11: shortener.MergeGuestLinksResponse
+	(*timestamppb.Timestamp)(nil),   // 12: google.protobuf.Timestamp
+	(*emptypb.Empty)(nil),           // 13: google.protobuf.Empty
 }
 var file_link_proto_depIdxs = []int32{
-	10, // 0: shortener.Link.expires_at:type_name -> google.protobuf.Timestamp
-	10, // 1: shortener.Link.created_at:type_name -> google.protobuf.Timestamp
-	10, // 2: shortener.Link.last_accessed_at:type_name -> google.protobuf.Timestamp
-	10, // 3: shortener.Link.updated_at:type_name -> google.protobuf.Timestamp
+	12, // 0: shortener.Link.expires_at:type_name -> google.protobuf.Timestamp
+	12, // 1: shortener.Link.created_at:type_name -> google.protobuf.Timestamp
+	12, // 2: shortener.Link.last_accessed_at:type_name -> google.protobuf.Timestamp
+	12, // 3: shortener.Link.updated_at:type_name -> google.protobuf.Timestamp
 	0,  // 4: shortener.ListLinksResponse.links:type_name -> shortener.Link
 	0,  // 5: shortener.GetLinkResponse.link:type_name -> shortener.Link
-	10, // 6: shortener.CreateLinkRequest.expires_at:type_name -> google.protobuf.Timestamp
+	12, // 6: shortener.CreateLinkRequest.expires_at:type_name -> google.protobuf.Timestamp
 	0,  // 7: shortener.CreateLinkResponse.link:type_name -> shortener.Link
-	10, // 8: shortener.UpdateLinkRequest.expires_at:type_name -> google.protobuf.Timestamp
+	12, // 8: shortener.UpdateLinkRequest.expires_at:type_name -> google.protobuf.Timestamp
 	0,  // 9: shortener.UpdateLinkResponse.link:type_name -> shortener.Link
 	1,  // 10: shortener.LinkService.ListLinks:input_type -> shortener.ListLinksRequest
 	3,  // 11: shortener.LinkService.GetLink:input_type -> shortener.GetLinkRequest
 	5,  // 12: shortener.LinkService.CreateLink:input_type -> shortener.CreateLinkRequest
 	7,  // 13: shortener.LinkService.UpdateLink:input_type -> shortener.UpdateLinkRequest
 	9,  // 14: shortener.LinkService.DeleteLink:input_type -> shortener.DeleteLinkRequest
-	2,  // 15: shortener.LinkService.ListLinks:output_type -> shortener.ListLinksResponse
-	4,  // 16: shortener.LinkService.GetLink:output_type -> shortener.GetLinkResponse
-	6,  // 17: shortener.LinkService.CreateLink:output_type -> shortener.CreateLinkResponse
-	8,  // 18: shortener.LinkService.UpdateLink:output_type -> shortener.UpdateLinkResponse
-	11, // 19: shortener.LinkService.DeleteLink:output_type -> google.protobuf.Empty
-	15, // [15:20] is the sub-list for method output_type
-	10, // [10:15] is the sub-list for method input_type
+	10, // 15: shortener.LinkService.MergeGuestLinks:input_type -> shortener.MergeGuestLinksRequest
+	2,  // 16: shortener.LinkService.ListLinks:output_type -> shortener.ListLinksResponse
+	4,  // 17: shortener.LinkService.GetLink:output_type -> shortener.GetLinkResponse
+	6,  // 18: shortener.LinkService.CreateLink:output_type -> shortener.CreateLinkResponse
+	8,  // 19: shortener.LinkService.UpdateLink:output_type -> shortener.UpdateLinkResponse
+	13, // 20: shortener.LinkService.DeleteLink:output_type -> google.protobuf.Empty
+	11, // 21: shortener.LinkService.MergeGuestLinks:output_type -> shortener.MergeGuestLinksResponse
+	16, // [16:22] is the sub-list for method output_type
+	10, // [10:16] is the sub-list for method input_type
 	10, // [10:10] is the sub-list for extension type_name
 	10, // [10:10] is the sub-list for extension extendee
 	0,  // [0:10] is the sub-list for field type_name
@@ -778,7 +938,7 @@ func file_link_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_link_proto_rawDesc), len(file_link_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   10,
+			NumMessages:   12,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

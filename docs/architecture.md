@@ -1,6 +1,12 @@
 ```mermaid
 flowchart LR
-    Client --> Gateway --> Shortener --> PostgreSQL
-    
-    Client --> Redirect --> Redis
+    Client --> Gateway
+    Client --> Redirect
+
+    Gateway -->|gRPC| Shortener
+    Gateway --> PostgreSQL[(PostgreSQL<br/>users)]
+    Gateway --> Redis[(Redis<br/>refresh tokens)]
+
+    Shortener --> PostgreSQL2[(PostgreSQL<br/>links)]
+    Redirect --> PostgreSQL2
 ```

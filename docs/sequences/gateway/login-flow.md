@@ -7,6 +7,7 @@ sequenceDiagram
     participant Service as Service
     participant DB as Querier (sqlcgen)
     participant JWT as JWT Service
+    participant Merger as GuestLinkMerger
 
     Client->>Router: POST /auth/login (Credentials)
     Router->>Handler: Login(c *gin.Context)
@@ -34,9 +35,16 @@ sequenceDiagram
         Handler-->>Client: 403 Forbidden
     end
 
-    Service->>JWT: GenerateToken(user.ID)
-    JWT-->>Service: token string
-    Service-->>Handler: TokenPair{Token}
-    
+    Service->>JWT: NewTokenPair(user.ID)
+    JWT-->>Service: TokenPair{AccessToken, RefreshToken}
+    Service-->>Handler: TokenPair, userID
+
+    Handler->>Handler: mergeGuestLinks(userID)
+    alt Guest cookie present
+        Handler->>Merger: MergeGuestLinks(userID, guestID)
+        Merger-->>Handler: merged count
+        Handler->>Handler: ClearGuestCookie()
+    end
+
     Handler->>Client: 200 OK (Header: access_token, Cookie: refresh_token)
 ```

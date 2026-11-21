@@ -12,7 +12,7 @@ import (
 
 type Link struct {
 	ID             uuid.UUID
-	UserID         uuid.UUID
+	UserID         *uuid.UUID
 	Code           string
 	OriginalUrl    string
 	ExpiresAt      *time.Time
@@ -23,4 +23,5 @@ type Link struct {
 	IsActive       bool
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
+	GuestID        *uuid.UUID
 }

@@ -28,7 +28,7 @@ func NewRouter(userHandler *user.Handler, tokens security.Service, grpcHandler *
 	auth.POST("/logout", userHandler.Logout)
 	auth.GET("/me", middleware.AccessTokenMiddleware(tokens), userHandler.Me)
 
-	links := router.Group("/shortener/api/links", middleware.AccessTokenMiddleware(tokens))
+	links := router.Group("/shortener/api/links", middleware.ResolveActor(tokens))
 	links.GET("", grpcHandler.ListLinks)
 	links.GET("/:code", grpcHandler.GetLink)
 	links.POST("", grpcHandler.CreateLink)

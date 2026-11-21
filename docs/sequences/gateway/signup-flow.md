@@ -13,22 +13,21 @@ sequenceDiagram
     alt Invalid JSON
         Handler-->>Client: 400 Bad Request
     end
-    
+
     Handler->>Service: Signup(ctx, &req)
-    Service->>DB: FindByEmail(ctx, r.Email)
-    alt Email already exists
-        DB-->>Service: user record found
+    Service->>Service: bcrypt.GenerateFromPassword()
+    Service->>DB: CreateUser(ctx, CreateUserParams)
+    alt Unique violation (23505)
+        DB-->>Service: PgError 23505
         Service-->>Handler: ErrEmailTaken
         Handler-->>Client: 409 Conflict
     else Database error
         DB-->>Service: error
         Service-->>Handler: error
         Handler-->>Client: 500 Internal Server Error
+    else Success
+        DB-->>Service: success
+        Service-->>Handler: nil
+        Handler-->>Client: 201 Created
     end
-
-    Service->>Service: bcrypt.GenerateFromPassword()
-    Service->>DB: CreateUser(ctx, CreateUserParams)
-    DB-->>Service: success
-    Service-->>Handler: nil
-    Handler-->>Client: 201 Created
 ```

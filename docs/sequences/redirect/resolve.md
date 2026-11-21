@@ -3,7 +3,6 @@ sequenceDiagram
     actor Client as Client (browser)
     participant H as Redirect Handler (Gin)
     participant S as Redirect Service
-    participant R as Redis (cache)
     participant DB as Querier (Postgres)
 
     Client->>H: GET /:code
@@ -12,51 +11,38 @@ sequenceDiagram
         H-->>Client: 400 {error: code is required}
     else code present
         H->>S: ResolveCode(ctx, code)
-        S->>R: GET code
-        alt cache hit (err is nil and url is not empty)
-            R-->>S: originalURL
+        S->>DB: IncrementClickAndResolve(code)
+        Note over DB: Atomic UPDATE: click_count+1,<br/>deactivate if max_clicks reached,<br/>WHERE is_active AND (expires_at IS NULL OR expires_at > now)<br/>AND (max_clicks IS NULL OR click_count < max_clicks)
+        alt Success (row updated)
+            DB-->>S: original_url
             S-->>H: Dto{Code, OriginalURL}
+            H->>H: log "Successfully resolved code, redirecting"
             H-->>Client: 302 Found<br/>Location: originalURL
-        else cache miss or Redis error
-            alt miss (redis.Nil or empty value)
-                R-->>S: redis.Nil
-                Note over S: log "Cache miss"
-            else Redis error
-                R-->>S: err
-                Note over S: log warn "Cache lookup error",<br/>fall through to the database
-            end
+        else No rows updated (pgx.ErrNoRows)
+            DB-->>S: pgx.ErrNoRows
+            Note over S: Could be not found OR inactive/expired/out of clicks
             S->>DB: FindByCode(code)
-            alt pgx.ErrNoRows
-                DB-->>S: ErrNoRows
+            alt Link not found (pgx.ErrNoRows)
+                DB-->>S: pgx.ErrNoRows
                 S-->>H: ErrNotFound
-                H->>H: log error "Failed to resolve code"
+                H->>H: log warn "Link not found"
                 H-->>Client: 404 {error: link not found}
-            else other DB error
+            else Link exists but inactive/expired/out of clicks
+                DB-->>S: link row
+                S-->>H: ErrLinkInactive
+                H->>H: log warn "Link is inactive, expired or out of clicks"
+                H-->>Client: 410 {error: link is not active or expired}
+            else Other DB error
                 DB-->>S: err
                 S-->>H: "find by code: err"
                 H->>H: log error "Failed to resolve code"
-                H-->>Client: 404 {error: find by code: err}
-            else row found
-                DB-->>S: link
-                S->>S: expiryInstant(link.ExpiresAt)<br/>= midnight UTC of the day AFTER expires_at<br/>ttl = time.Until(expiryInstant)
-                alt link inactive or ttl <= 0
-                    S-->>H: ErrLinkInactive
-                    H->>H: log warn "Link is inactive or expired"
-                    H-->>Client: 410 {error: link is not active or expired}
-                else link active and not expired
-                    S->>R: SET code originalURL (TTL = remaining lifetime)
-                    alt write ok
-                        R-->>S: OK
-                        Note over S: log "Successfully wrote to cache"
-                    else write failed
-                        R-->>S: err
-                        Note over S: log warn, best effort,<br/>redirect is not affected
-                    end
-                    S-->>H: Dto{Code, OriginalURL}
-                    H->>H: log "Successfully resolved code"
-                    H-->>Client: 302 Found<br/>Location: originalURL
-                end
+                H-->>Client: 500 {error: internal server error}
             end
+        else Other DB error
+            DB-->>S: err
+            S-->>H: "resolve code: err"
+            H->>H: log error "Failed to resolve code"
+            H-->>Client: 500 {error: internal server error}
         end
     end
 ```

@@ -7,7 +7,7 @@ import LinkPage from "../pages/links/LinkPage"
 import LinksPage from "../pages/links/LinksPage"
 import NotFoundPage from "../pages/NotFoundPage"
 import { PublicRoute } from "./PublicRoute"
-import { ProtectedRoute } from "./ProtectedRoute"
+import { AuthGate } from "./AuthGate"
 
 export const router = createBrowserRouter([
     {
@@ -17,13 +17,14 @@ export const router = createBrowserRouter([
             {
                 element: <PublicRoute />,
                 children: [
-                    { path: "/home", element: <HomePage />},
+                    { path: "/home", element: <HomePage /> },
                     { path: "/signup", element: <SignupPage /> },
                     { path: "/login", element: <LoginPage /> },
                 ],
             },
             {
-                element: <ProtectedRoute />,
+                // guests and logged-in users
+                element: <AuthGate />,
                 children: [
                     { path: "/links", element: <LinksPage /> },
                     { path: "/link/create", element: <CreateLinkPage /> },

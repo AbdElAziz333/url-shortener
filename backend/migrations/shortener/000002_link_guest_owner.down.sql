@@ -1,0 +1,5 @@
+DROP INDEX IF EXISTS idx_link_guest_created;
+ALTER TABLE link DROP CONSTRAINT IF EXISTS link_owner_check;
+DELETE FROM link WHERE user_id IS NULL;
+ALTER TABLE link DROP COLUMN guest_id;
+ALTER TABLE link ALTER COLUMN user_id SET NOT NULL;

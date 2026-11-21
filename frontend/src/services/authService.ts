@@ -1,5 +1,5 @@
 import type { LoginRequest, SignupRequest, User } from "../types/authTypes"
-import { ACCESS_TOKEN_KEY, authServiceApi } from "./api"
+import { ACCESS_TOKEN_KEY, authServiceApi, refreshAccessToken } from "./api"
 
 export async function signup(request: SignupRequest): Promise<void> {
     await authServiceApi.post("/signup", request)
@@ -32,7 +32,7 @@ export async function getCurrentUser(): Promise<User> {
 }
 
 export async function refresh(): Promise<void> {
-    await authServiceApi.post("/refresh")
+    await refreshAccessToken()
 }
 
 export function hasStoredToken(): boolean {

@@ -12,7 +12,8 @@ type Querier interface {
 	CreateLink(ctx context.Context, arg CreateLinkParams) (Link, error)
 	DeactivateLink(ctx context.Context, arg DeactivateLinkParams) (int64, error)
 	GetLinkByCode(ctx context.Context, arg GetLinkByCodeParams) (Link, error)
-	ListLinksByUser(ctx context.Context, arg ListLinksByUserParams) ([]Link, error)
+	ListLinksByOwner(ctx context.Context, arg ListLinksByOwnerParams) ([]Link, error)
+	MergeGuestLinks(ctx context.Context, arg MergeGuestLinksParams) (int64, error)
 	UpdateLink(ctx context.Context, arg UpdateLinkParams) (Link, error)
 }
 

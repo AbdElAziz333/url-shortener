@@ -50,12 +50,40 @@ type Link struct {
 	UpdatedAt      time.Time
 }
 
+// Owner is exactly one of UserID / GuestID; the other is uuid.Nil.
+type Owner struct {
+	UserID  uuid.UUID
+	GuestID uuid.UUID
+}
+
+func (o Owner) userPtr() *uuid.UUID {
+	if o.UserID == uuid.Nil {
+		return nil
+	}
+	return &o.UserID
+}
+
+func (o Owner) guestPtr() *uuid.UUID {
+	if o.GuestID == uuid.Nil {
+		return nil
+	}
+	return &o.GuestID
+}
+
+func (o Owner) String() string {
+	if o.UserID != uuid.Nil {
+		return "user:" + o.UserID.String()
+	}
+	return "guest:" + o.GuestID.String()
+}
+
 type Service interface {
-	GetAll(ctx context.Context, userID uuid.UUID, limit, offset int32) ([]Link, error)
-	Get(ctx context.Context, userID uuid.UUID, code string) (*Link, error)
-	Create(ctx context.Context, userID uuid.UUID, code, originalURL string, expiresAt *time.Time, description string, maxClicks *int32) (*Link, error)
-	UpdateLink(ctx context.Context, userID uuid.UUID, code, description string, maxClicks *int32, expiresAt *time.Time) (*Link, error)
-	Delete(ctx context.Context, userID uuid.UUID, code string) error
+	GetAll(ctx context.Context, owner Owner, limit, offset int32) ([]Link, error)
+	Get(ctx context.Context, owner Owner, code string) (*Link, error)
+	Create(ctx context.Context, owner Owner, code, originalURL string, expiresAt *time.Time, description string, maxClicks *int32) (*Link, error)
+	UpdateLink(ctx context.Context, owner Owner, code, description string, maxClicks *int32, expiresAt *time.Time) (*Link, error)
+	Delete(ctx context.Context, owner Owner, code string) error
+	MergeGuest(ctx context.Context, userID, guestID uuid.UUID) (int64, error)
 }
 
 type service struct {
@@ -66,11 +94,12 @@ func NewService(q sqlcgen.Querier) Service {
 	return &service{q: q}
 }
 
-func (s *service) GetAll(ctx context.Context, userID uuid.UUID, limit, offset int32) ([]Link, error) {
-	rows, err := s.q.ListLinksByUser(ctx, sqlcgen.ListLinksByUserParams{
-		UserID: userID,
-		Limit:  limit,
-		Offset: offset,
+func (s *service) GetAll(ctx context.Context, owner Owner, limit, offset int32) ([]Link, error) {
+	rows, err := s.q.ListLinksByOwner(ctx, sqlcgen.ListLinksByOwnerParams{
+		UserID:  owner.userPtr(),
+		GuestID: owner.guestPtr(),
+		Limit:   limit,
+		Offset:  offset,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("list links: %w", err)
@@ -83,15 +112,19 @@ func (s *service) GetAll(ctx context.Context, userID uuid.UUID, limit, offset in
 	return links, nil
 }
 
-func (s *service) Get(ctx context.Context, userID uuid.UUID, code string) (*Link, error) {
-	row, err := s.q.GetLinkByCode(ctx, sqlcgen.GetLinkByCodeParams{Code: code, UserID: userID})
+func (s *service) Get(ctx context.Context, owner Owner, code string) (*Link, error) {
+	row, err := s.q.GetLinkByCode(ctx, sqlcgen.GetLinkByCodeParams{
+		Code:    code,
+		UserID:  owner.userPtr(),
+		GuestID: owner.guestPtr(),
+	})
 	if err != nil {
 		return nil, wrapErr("get link", err)
 	}
 	return ptr(toLink(row)), nil
 }
 
-func (s *service) Create(ctx context.Context, userID uuid.UUID, code, originalURL string, expiresAt *time.Time, description string, maxClicks *int32) (*Link, error) {
+func (s *service) Create(ctx context.Context, owner Owner, code, originalURL string, expiresAt *time.Time, description string, maxClicks *int32) (*Link, error) {
 	if err := validateURL(originalURL); err != nil {
 		return nil, err
 	}
@@ -104,7 +137,8 @@ func (s *service) Create(ctx context.Context, userID uuid.UUID, code, originalUR
 	}
 
 	params := sqlcgen.CreateLinkParams{
-		UserID:      userID,
+		UserID:      owner.userPtr(),
+		GuestID:     owner.guestPtr(),
 		OriginalUrl: originalURL,
 		ExpiresAt:   expiry,
 		Description: nilIfEmpty(description),
@@ -147,7 +181,7 @@ func (s *service) Create(ctx context.Context, userID uuid.UUID, code, originalUR
 
 // UpdateLink replaces the editable fields: an empty description, nil maxClicks
 // or nil expiresAt clears that field (no description / unlimited / never expires).
-func (s *service) UpdateLink(ctx context.Context, userID uuid.UUID, code, description string, maxClicks *int32, expiresAt *time.Time) (*Link, error) {
+func (s *service) UpdateLink(ctx context.Context, owner Owner, code, description string, maxClicks *int32, expiresAt *time.Time) (*Link, error) {
 	if err := validateMaxClicks(maxClicks); err != nil {
 		return nil, err
 	}
@@ -158,7 +192,8 @@ func (s *service) UpdateLink(ctx context.Context, userID uuid.UUID, code, descri
 
 	row, err := s.q.UpdateLink(ctx, sqlcgen.UpdateLinkParams{
 		Code:        code,
-		UserID:      userID,
+		UserID:      owner.userPtr(),
+		GuestID:     owner.guestPtr(),
 		Description: nilIfEmpty(description),
 		MaxClicks:   maxClicks,
 		ExpiresAt:   expiry,
@@ -169,8 +204,12 @@ func (s *service) UpdateLink(ctx context.Context, userID uuid.UUID, code, descri
 	return ptr(toLink(row)), nil
 }
 
-func (s *service) Delete(ctx context.Context, userID uuid.UUID, code string) error {
-	n, err := s.q.DeactivateLink(ctx, sqlcgen.DeactivateLinkParams{Code: code, UserID: userID})
+func (s *service) Delete(ctx context.Context, owner Owner, code string) error {
+	n, err := s.q.DeactivateLink(ctx, sqlcgen.DeactivateLinkParams{
+		Code:    code,
+		UserID:  owner.userPtr(),
+		GuestID: owner.guestPtr(),
+	})
 	if err != nil {
 		return fmt.Errorf("delete link: %w", err)
 	}
@@ -178,6 +217,18 @@ func (s *service) Delete(ctx context.Context, userID uuid.UUID, code string) err
 		return ErrNotFound
 	}
 	return nil
+}
+
+// MergeGuest reassigns every link of guestID to userID.
+func (s *service) MergeGuest(ctx context.Context, userID, guestID uuid.UUID) (int64, error) {
+	n, err := s.q.MergeGuestLinks(ctx, sqlcgen.MergeGuestLinksParams{
+		UserID:  &userID,
+		GuestID: &guestID,
+	})
+	if err != nil {
+		return 0, fmt.Errorf("merge guest links: %w", err)
+	}
+	return n, nil
 }
 
 // validateURL only accepts absolute http(s) URLs, so the redirect endpoint

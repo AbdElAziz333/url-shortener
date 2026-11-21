@@ -13,14 +13,14 @@ import (
 
 type mockQuerier struct {
 	sqlcgen.Querier
-	listFn             func(ctx context.Context, arg sqlcgen.ListLinksByUserParams) ([]sqlcgen.Link, error)
+	listFn             func(ctx context.Context, arg sqlcgen.ListLinksByOwnerParams) ([]sqlcgen.Link, error)
 	getByCodeFn        func(ctx context.Context, arg sqlcgen.GetLinkByCodeParams) (sqlcgen.Link, error)
 	createLinkFn       func(ctx context.Context, arg sqlcgen.CreateLinkParams) (sqlcgen.Link, error)
 	updateLinkFn     func(ctx context.Context, arg sqlcgen.UpdateLinkParams) (sqlcgen.Link, error)
 	deactivateLinkFn   func(ctx context.Context, arg sqlcgen.DeactivateLinkParams) (int64, error)
 }
 
-func (m *mockQuerier) ListLinksByUser(ctx context.Context, arg sqlcgen.ListLinksByUserParams) ([]sqlcgen.Link, error) {
+func (m *mockQuerier) ListLinksByOwner(ctx context.Context, arg sqlcgen.ListLinksByOwnerParams) ([]sqlcgen.Link, error) {
 	if m.listFn != nil {
 		return m.listFn(ctx, arg)
 	}
@@ -63,8 +63,11 @@ func TestService_Get_NotFound(t *testing.T) {
 	}
 	s := NewService(mq)
 
-	userID := uuid.New()
-	link, err := s.Get(context.Background(), userID, "notfound")
+	owner := Owner{
+		UserID: uuid.New(),
+	}
+
+	link, err := s.Get(context.Background(), owner, "notfound")
 
 	assert.Nil(t, link)
 	assert.ErrorIs(t, err, ErrNotFound)
@@ -74,9 +77,11 @@ func TestService_Create_InvalidExpiry(t *testing.T) {
 	mq := &mockQuerier{}
 	s := NewService(mq)
 
-	userID := uuid.New()
+	owner := Owner{
+		UserID: uuid.New(),
+	}
 	pastExpiry := time.Now().AddDate(0, 0, -1)
-	link, err := s.Create(context.Background(), userID, "", "http://example.com", &pastExpiry, "", nil)
+	link, err := s.Create(context.Background(), owner, "", "http://example.com", &pastExpiry, "", nil)
 
 	assert.Nil(t, link)
 	assert.ErrorIs(t, err, ErrInvalidExpiry)
@@ -90,8 +95,10 @@ func TestService_Delete_Success(t *testing.T) {
 	}
 	s := NewService(mq)
 
-	userID := uuid.New()
-	err := s.Delete(context.Background(), userID, "validcode")
+	owner := Owner{
+		UserID: uuid.New(),
+	}
+	err := s.Delete(context.Background(), owner, "validcode")
 	assert.NoError(t, err)
 }
 
@@ -103,7 +110,9 @@ func TestService_Delete_NotFound(t *testing.T) {
 	}
 	s := NewService(mq)
 
-	userID := uuid.New()
-	err := s.Delete(context.Background(), userID, "missingcode")
+	owner := Owner{
+		UserID: uuid.New(),
+	}
+	err := s.Delete(context.Background(), owner, "missingcode")
 	assert.ErrorIs(t, err, ErrNotFound)
 }

@@ -15,37 +15,37 @@ import (
 
 type mockService struct {
 	Service
-	getAllFn       func(ctx context.Context, userID uuid.UUID, limit, offset int32) ([]Link, error)
-	getFn          func(ctx context.Context, userID uuid.UUID, code string) (*Link, error)
-	createFn       func(ctx context.Context, userID uuid.UUID, code, originalURL string, expiresAt *time.Time, description string, maxClicks *int32) (*Link, error)
-	updateLinkFn func(ctx context.Context, userID uuid.UUID, code, description string, maxClicks *int32, expiresAt *time.Time) (*Link, error)
-	deleteFn       func(ctx context.Context, userID uuid.UUID, code string) error
+	getAllFn     func(ctx context.Context, owner Owner, limit, offset int32) ([]Link, error)
+	getFn        func(ctx context.Context, owner Owner, code string) (*Link, error)
+	createFn     func(ctx context.Context, owner Owner, code, originalURL string, expiresAt *time.Time, description string, maxClicks *int32) (*Link, error)
+	updateLinkFn func(ctx context.Context, owner Owner, code, description string, maxClicks *int32, expiresAt *time.Time) (*Link, error)
+	deleteFn     func(ctx context.Context, owner Owner, code string) error
 }
 
-func (m *mockService) GetAll(ctx context.Context, userID uuid.UUID, limit, offset int32) ([]Link, error) {
+func (m *mockService) GetAll(ctx context.Context, owner Owner, limit, offset int32) ([]Link, error) {
 	if m.getAllFn != nil {
-		return m.getAllFn(ctx, userID, limit, offset)
+		return m.getAllFn(ctx, owner, limit, offset)
 	}
 	return nil, nil
 }
 
-func (m *mockService) Get(ctx context.Context, userID uuid.UUID, code string) (*Link, error) {
+func (m *mockService) Get(ctx context.Context, owner Owner, code string) (*Link, error) {
 	if m.getFn != nil {
-		return m.getFn(ctx, userID, code)
+		return m.getFn(ctx, owner, code)
 	}
 	return nil, ErrNotFound
 }
 
-func (m *mockService) Create(ctx context.Context, userID uuid.UUID, code, originalURL string, expiresAt *time.Time, description string, maxClicks *int32) (*Link, error) {
+func (m *mockService) Create(ctx context.Context, owner Owner, code, originalURL string, expiresAt *time.Time, description string, maxClicks *int32) (*Link, error) {
 	if m.createFn != nil {
-		return m.createFn(ctx, userID, code, originalURL, expiresAt, description, maxClicks)
+		return m.createFn(ctx, owner, code, originalURL, expiresAt, description, maxClicks)
 	}
 	return &Link{Code: "abc12345", OriginalURL: originalURL, IsActive: true, CreatedAt: time.Now()}, nil
 }
 
-func (m *mockService) Delete(ctx context.Context, userID uuid.UUID, code string) error {
+func (m *mockService) Delete(ctx context.Context, owner Owner, code string) error {
 	if m.deleteFn != nil {
-		return m.deleteFn(ctx, userID, code)
+		return m.deleteFn(ctx, owner, code)
 	}
 	return nil
 }
@@ -65,7 +65,7 @@ func TestGRPCServer_GetLink_InvalidUserID(t *testing.T) {
 
 func TestGRPCServer_GetLink_NotFound(t *testing.T) {
 	srv := NewGRPCServer(&mockService{
-		getFn: func(ctx context.Context, userID uuid.UUID, code string) (*Link, error) {
+		getFn: func(ctx context.Context, owner Owner, code string) (*Link, error) {
 			return nil, ErrNotFound
 		},
 	})
@@ -85,7 +85,7 @@ func TestGRPCServer_CreateLink_Success(t *testing.T) {
 	uid := uuid.New()
 	now := time.Now()
 	srv := NewGRPCServer(&mockService{
-		createFn: func(ctx context.Context, userID uuid.UUID, code, originalURL string, expiresAt *time.Time, description string, maxClicks *int32) (*Link, error) {
+		createFn: func(ctx context.Context, owner Owner, code, originalURL string, expiresAt *time.Time, description string, maxClicks *int32) (*Link, error) {
 			return &Link{
 				Code:        "abc12345",
 				OriginalURL: originalURL,

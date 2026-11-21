@@ -17,12 +17,14 @@ message Link {
   optional int32 max_clicks = 8;
   int32 click_amount = 9;
   google.protobuf.Timestamp updated_at = 10;
+  string guest_id = 11;
 }
 
 message ListLinksRequest {
   string user_id = 1;
   int32 limit = 2;
   int32 offset = 3;
+  string guest_id = 4;
 }
 
 message ListLinksResponse {
@@ -32,6 +34,7 @@ message ListLinksResponse {
 message GetLinkRequest {
   string user_id = 1;
   string code = 2;
+  string guest_id = 3;
 }
 
 message GetLinkResponse {
@@ -45,6 +48,7 @@ message CreateLinkRequest {
   string description = 4;
   optional int32 max_clicks = 5;
   string code = 6;
+  string guest_id = 7;
 }
 
 message CreateLinkResponse {
@@ -57,6 +61,7 @@ message UpdateLinkRequest {
   string description = 3;
   optional int32 max_clicks = 4;
   google.protobuf.Timestamp expires_at = 5;
+  string guest_id = 6;
 }
 
 message UpdateLinkResponse {
@@ -66,6 +71,16 @@ message UpdateLinkResponse {
 message DeleteLinkRequest {
   string user_id = 1;
   string code = 2;
+  string guest_id = 3;
+}
+
+message MergeGuestLinksRequest  {
+  string user_id = 1;
+  string guest_id = 2;
+}
+
+message MergeGuestLinksResponse {
+  int32 merged = 1;
 }
 
 service LinkService {
@@ -74,4 +89,5 @@ service LinkService {
   rpc CreateLink(CreateLinkRequest) returns (CreateLinkResponse);
   rpc UpdateLink(UpdateLinkRequest) returns (UpdateLinkResponse);
   rpc DeleteLink(DeleteLinkRequest) returns (google.protobuf.Empty);
+  rpc MergeGuestLinks(MergeGuestLinksRequest) returns (MergeGuestLinksResponse);
 }

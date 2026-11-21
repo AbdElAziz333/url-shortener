@@ -24,20 +24,21 @@ var (
 
 type Service interface {
 	Signup(ctx context.Context, r *SignupRequest) error
-	Login(ctx context.Context, r *LoginRequest) (*security.TokenPair, error)
+	// Login returns the token pair and the authenticated user's ID.
+	Login(ctx context.Context, r *LoginRequest) (*security.TokenPair, uuid.UUID, error)
 	Refresh(ctx context.Context, refreshToken string) (*security.TokenPair, error)
 	Logout(ctx context.Context, refreshToken string) error
 	Me(ctx context.Context, id uuid.UUID) (*sqlcgen.FindByIDRow, error)
 }
 
 type service struct {
-	querier sqlcgen.Querier
+	querier    sqlcgen.Querier
 	jwtService security.Service
 }
 
 func NewService(querier sqlcgen.Querier, jwtService security.Service) Service {
 	return &service{
-		querier: querier,
+		querier:    querier,
 		jwtService: jwtService,
 	}
 }
@@ -65,25 +66,29 @@ func (s *service) Signup(ctx context.Context, r *SignupRequest) error {
 	return nil
 }
 
-func (s *service) Login(ctx context.Context, r *LoginRequest) (*security.TokenPair, error) {
+func (s *service) Login(ctx context.Context, r *LoginRequest) (*security.TokenPair, uuid.UUID, error) {
 	u, err := s.querier.FindByEmail(ctx, r.Email)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, ErrInvalidCredentials
+		return nil, uuid.Nil, ErrInvalidCredentials
 	}
 	if err != nil {
-		return nil, fmt.Errorf("find user by email: %w", err)
+		return nil, uuid.Nil, fmt.Errorf("find user by email: %w", err)
 	}
 
 	if err := bcrypt.CompareHashAndPassword([]byte(u.PasswordHash), []byte(r.Password)); err != nil {
 		logrus.WithField("user_id", u.ID).Warn("invalid password attempt")
-		return nil, ErrInvalidCredentials
+		return nil, uuid.Nil, ErrInvalidCredentials
 	}
 
 	if !u.IsActive {
-		return nil, ErrInactiveAccount
+		return nil, uuid.Nil, ErrInactiveAccount
 	}
 
-	return s.jwtService.NewTokenPair(ctx, u.ID)
+	tokens, err := s.jwtService.NewTokenPair(ctx, u.ID)
+	if err != nil {
+		return nil, uuid.Nil, err
+	}
+	return tokens, u.ID, nil
 }
 
 // Refresh rotates the refresh token: the old one is consumed, a new pair is issued.

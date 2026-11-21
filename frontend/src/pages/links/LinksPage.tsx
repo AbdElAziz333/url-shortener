@@ -114,6 +114,10 @@ export default function LinksPage() {
             <nav className="page-nav">
                 <button className="btn btn-sm" onClick={handleLogout}>Logout</button>
             </nav>
+
+            <nav className="page-nav">
+                <Link to="/home">Home</Link>
+            </nav>
         </div>
     )
 }

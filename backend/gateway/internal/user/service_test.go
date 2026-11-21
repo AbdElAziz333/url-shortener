@@ -133,12 +133,13 @@ func TestUserService_Login(t *testing.T) {
 		}
 
 		svc := NewService(mq, mj)
-		tokens, err := svc.Login(ctx, &LoginRequest{
+		tokens, id, err := svc.Login(ctx, &LoginRequest{
 			Email:    "test@example.com",
 			Password: "correctpassword",
 		})
 
 		require.NoError(t, err)
+		assert.NotNil(t, id)
 		assert.NotNil(t, tokens)
 		assert.Equal(t, "access", tokens.AccessToken)
 	})
@@ -156,12 +157,13 @@ func TestUserService_Login(t *testing.T) {
 		}
 
 		svc := NewService(mq, &mockJWTService{})
-		tokens, err := svc.Login(ctx, &LoginRequest{
+		tokens, id, err := svc.Login(ctx, &LoginRequest{
 			Email:    "test@example.com",
 			Password: "wrongpassword",
 		})
 
 		assert.ErrorIs(t, err, ErrInvalidCredentials)
+		assert.NotNil(t, id)
 		assert.Nil(t, tokens)
 	})
 
@@ -178,12 +180,13 @@ func TestUserService_Login(t *testing.T) {
 		}
 
 		svc := NewService(mq, &mockJWTService{})
-		tokens, err := svc.Login(ctx, &LoginRequest{
+		tokens, id, err := svc.Login(ctx, &LoginRequest{
 			Email:    "test@example.com",
 			Password: "correctpassword",
 		})
 
 		assert.ErrorIs(t, err, ErrInactiveAccount)
 		assert.Nil(t, tokens)
+		assert.NotNil(t, id)
 	})
 }

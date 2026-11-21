@@ -4,8 +4,9 @@ import { Rate, Trend } from 'k6/metrics';
 
 const errorRate = new Rate('errors');
 const loginDuration = new Trend('login_duration', true);
+const signupDuration = new Trend('signup_duration', true);
 
-const BASE_URL = 'http://localhost:8080';
+const BASE_URL = __ENV.GATEWAY_URL || 'http://localhost:8080';
 const TEST_USER = { email: 'perf-auth@test.com', password: 'PerfTest123!' };
 
 export const options = {
@@ -25,18 +26,18 @@ export const options = {
 
 export function setup() {
   const res = http.post(
-    `${BASE_URL}/gateway/auth/register`,
+    `${BASE_URL}/auth/signup`,
     JSON.stringify(TEST_USER),
     { headers: { 'Content-Type': 'application/json' } }
   );
 
-  console.log(`Register status: ${res.status} — ${res.body}`);
+  console.log(`Signup status: ${res.status} — ${res.body}`);
 }
 
 export default function () {
   const loginStart = Date.now();
   const loginRes = http.post(
-    `${BASE_URL}/gateway/auth/login`,
+    `${BASE_URL}/auth/login`,
     JSON.stringify(TEST_USER),
     { headers: { 'Content-Type': 'application/json' } }
   );
