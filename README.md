@@ -4,9 +4,9 @@ A distributed url shortener written in Go and gRPC for high performance.
 
 # Project Structure
 
-backend -> backend files (Go)
-frontend -> frontend files (ReactJS)
-docs -> diagrams (ERD, C4, sequence)
+backend -> backend files (Go) <br />
+frontend -> frontend files (ReactJS) <br />
+docs -> diagrams (ERD, C4, sequence) <br />
 
 ## How To Run
 
