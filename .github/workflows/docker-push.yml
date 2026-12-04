@@ -22,7 +22,20 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
 
+      - name: Ensure Docker network exists
+        run: docker network create url-shortener-net || true
+
       - name: Build images with Docker Compose
+        env:
+          POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          REDIS_PASSWORD: ${{ secrets.REDIS_PASSWORD }}
+          GATEWAY_PORT: ${{ vars.GATEWAY_PORT }}
+          SHORTENER_PORT: ${{ vars.SHORTENER_PORT }}
+          REDIRECT_PORT: ${{ vars.REDIRECT_PORT }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          JWT_ACCESS_EXPIRY: ${{ vars.JWT_ACCESS_EXPIRY }}
+          JWT_REFRESH_EXPIRY: ${{ vars.JWT_REFRESH_EXPIRY }}
         run: make docker_build_all
 
       - name: Log in to Docker Hub
