@@ -1,20 +1,23 @@
 name: Build, Scan & Push to Docker Hub
 
 on:
-  push:
-    branches: [main]
-    tags:
-      - "[0-9]+.[0-9]+.[0-9]+"
-      - "v[0-9]+.[0-9]+.[0-9]+"
+  workflow_run:
+    workflows: ["Go CI Tests"]
+    types: [completed]
   workflow_dispatch:
 
 jobs:
   build-scan-push:
     name: Build, Trivy Scan & Push
     runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
     steps:
-      - name: Checkout code
+      - name: Checkout tested commit
         uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
@@ -74,16 +77,10 @@ jobs:
 
       - name: Tag and push images
         run: |
-          if [[ "${{ github.ref_type }}" == "tag" ]]; then
-            TAG="${{ github.ref_name#v }}"
-          else
-            TAG="${{ github.sha }}"
-          fi
+          SHA="${{ github.event.workflow_run.head_sha || github.sha }}"
 
           for repo in url-gateway url-shortener url-redirect url-frontend; do
-            docker tag "abdelaziz333/${repo}:latest" "abdelaziz333/${repo}:${TAG}"
-            docker push "abdelaziz333/${repo}:${TAG}"
-            if [[ "${{ github.ref }}" == "refs/heads/main" ]]; then
-              docker push "abdelaziz333/${repo}:latest"
-            fi
+            docker tag "abdelaziz333/${repo}:latest" "abdelaziz333/${repo}:${SHA}"
+            docker push "abdelaziz333/${repo}:${SHA}"
+            docker push "abdelaziz333/${repo}:latest"
           done
