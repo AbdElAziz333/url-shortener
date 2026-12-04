@@ -27,6 +27,7 @@ jobs:
 
       - name: Build images with Docker Compose
         env:
+          IMAGE_TAG: ${{ github.event.workflow_run.head_sha || github.sha }}
           POSTGRES_USER: ${{ vars.POSTGRES_USER }}
           POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
           REDIS_PASSWORD: ${{ secrets.REDIS_PASSWORD }}
@@ -48,20 +49,6 @@ jobs:
         run: |
           SHA="${{ github.event.workflow_run.head_sha || github.sha }}"
 
-          docker tag "abdelaziz333/url-gateway:0.0.8" "abdelaziz333/url-gateway:${SHA}"
-          docker tag "abdelaziz333/url-gateway:0.0.8" "abdelaziz333/url-gateway:latest"
-
-          docker tag "abdelaziz333/url-shortener:0.0.8" "abdelaziz333/url-shortener:${SHA}"
-          docker tag "abdelaziz333/url-shortener:0.0.8" "abdelaziz333/url-shortener:latest"
-
-          docker tag "abdelaziz333/url-redirect:0.0.8" "abdelaziz333/url-redirect:${SHA}"
-          docker tag "abdelaziz333/url-redirect:0.0.8" "abdelaziz333/url-redirect:latest"
-
-          docker tag "abdelaziz333/url-frontend:0.0.3" "abdelaziz333/url-frontend:${SHA}"
-          docker tag "abdelaziz333/url-frontend:0.0.3" "abdelaziz333/url-frontend:latest"
-
-          SHA="${{ github.event.workflow_run.head_sha || github.sha }}"
-          
           for repo in url-gateway url-shortener url-redirect url-frontend; do
             docker tag "abdelaziz333/${repo}:${SHA}" "abdelaziz333/${repo}:latest"
             docker push "abdelaziz333/${repo}:${SHA}"
