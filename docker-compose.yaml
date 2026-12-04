@@ -1,6 +1,6 @@
 services:
   gateway:
-    image: abdelaziz333/url-gateway:0.0.8
+    image: abdelaziz333/url-gateway:${IMAGE_TAG:-latest}
     ports:
       - "${GATEWAY_PORT}:${GATEWAY_PORT}"
     build:
@@ -34,9 +34,9 @@ services:
     profiles:
       - all
       - app
-  
+
   shortener:
-    image: abdelaziz333/url-shortener:0.0.8
+    image: abdelaziz333/url-shortener:${IMAGE_TAG:-latest}
     ports:
       - "${SHORTENER_PORT}:${SHORTENER_PORT}"
       - "50051:50051"
@@ -65,7 +65,7 @@ services:
       - app
 
   redirect:
-    image: abdelaziz333/url-redirect:0.0.8
+    image: abdelaziz333/url-redirect:${IMAGE_TAG:-latest}
     ports:
       - "${REDIRECT_PORT}:${REDIRECT_PORT}"
       - "50052:50052"
@@ -80,9 +80,9 @@ services:
     environment:
       APP_ENV: docker
       APP_NAME: redirect
-      APP_PORT: 8082
+      APP_PORT: ${REDIRECT_PORT}
       POSTGRES_HOST: postgres
-      POSTGRES_USER: aziz
+      POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: shortener
       REDIS_ADDR: redis:6379
@@ -95,9 +95,9 @@ services:
     profiles:
       - all
       - app
-  
+
   frontend:
-    image: abdelaziz333/url-frontend:0.0.3
+    image: abdelaziz333/url-frontend:${IMAGE_TAG:-latest}
     ports:
       - "5173:80"
     build:
@@ -112,7 +112,7 @@ services:
       - all
       - app
       - frontend
-      
+
   postgres:
     image: postgres:16-alpine
     ports:
@@ -162,7 +162,7 @@ services:
     profiles:
       - database
       - all
-    
+
 volumes:
   postgres_data:
   redis_data:
