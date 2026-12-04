@@ -27,7 +27,7 @@ jobs:
 
       - name: Build images with Docker Compose
         env:
-          POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
+          POSTGRES_USER: ${{ vars.POSTGRES_USER }}
           POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
           REDIS_PASSWORD: ${{ secrets.REDIS_PASSWORD }}
           GATEWAY_PORT: ${{ vars.GATEWAY_PORT }}
@@ -42,14 +42,25 @@ jobs:
         uses: docker/login-action@v4
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          password: ${{ secrets.DOCKERHUB_PASSWORD }}
 
       - name: Tag and push images
         run: |
           SHA="${{ github.event.workflow_run.head_sha || github.sha }}"
 
+          docker tag "abdelaziz333/url-gateway:0.0.8" "abdelaziz333/url-gateway:${SHA}"
+          docker tag "abdelaziz333/url-gateway:0.0.8" "abdelaziz333/url-gateway:latest"
+
+          docker tag "abdelaziz333/url-shortener:0.0.8" "abdelaziz333/url-shortener:${SHA}"
+          docker tag "abdelaziz333/url-shortener:0.0.8" "abdelaziz333/url-shortener:latest"
+
+          docker tag "abdelaziz333/url-redirect:0.0.8" "abdelaziz333/url-redirect:${SHA}"
+          docker tag "abdelaziz333/url-redirect:0.0.8" "abdelaziz333/url-redirect:latest"
+
+          docker tag "abdelaziz333/url-frontend:0.0.3" "abdelaziz333/url-frontend:${SHA}"
+          docker tag "abdelaziz333/url-frontend:0.0.3" "abdelaziz333/url-frontend:latest"
+
           for repo in url-gateway url-shortener url-redirect url-frontend; do
-            docker tag "abdelaziz333/${repo}:latest" "abdelaziz333/${repo}:${SHA}"
             docker push "abdelaziz333/${repo}:${SHA}"
             docker push "abdelaziz333/${repo}:latest"
           done
