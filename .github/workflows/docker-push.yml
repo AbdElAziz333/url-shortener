@@ -60,7 +60,10 @@ jobs:
           docker tag "abdelaziz333/url-frontend:0.0.3" "abdelaziz333/url-frontend:${SHA}"
           docker tag "abdelaziz333/url-frontend:0.0.3" "abdelaziz333/url-frontend:latest"
 
+          SHA="${{ github.event.workflow_run.head_sha || github.sha }}"
+          
           for repo in url-gateway url-shortener url-redirect url-frontend; do
+            docker tag "abdelaziz333/${repo}:${SHA}" "abdelaziz333/${repo}:latest"
             docker push "abdelaziz333/${repo}:${SHA}"
             docker push "abdelaziz333/${repo}:latest"
           done
